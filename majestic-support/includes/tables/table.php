@@ -10,9 +10,58 @@ class MJTC_table {
     public $primarykey = '';
     public $tablename = '';
 
+    /* The bookkeeping properties above: never table columns, never bindable. */
+    private static $MJTC_internal = array('isnew', 'columns', 'primarykey', 'tablename');
+    private static $MJTC_names_cache = array();
+
     function __construct($tbl, $MJTC_pk) {
         $this->tablename = majesticsupport::$_db->prefix . 'mjtc_support_' . $tbl;
         $this->primarykey = $MJTC_pk;
+    }
+
+    /*
+     * The columns this table may write: the properties its class declares,
+     * minus the bookkeeping ones. Taken from the class definition, not from the
+     * object, so nothing bound at runtime can add to it.
+     *
+     * bind() is handed whole request arrays. Before this, a posted "columns",
+     * "tablename" or "primarykey" key overwrote the matching property, and the
+     * keys of $this->columns went into wpdb::update() as identifiers, which
+     * wpdb does not escape: an SQL injection, and a way to aim the UPDATE at
+     * any table.
+     */
+    protected function MJTC_columnNames() {
+        $MJTC_class = get_class($this);
+        if (!isset(self::$MJTC_names_cache[$MJTC_class])) {
+            $MJTC_names = array();
+            $MJTC_ref = new ReflectionClass($MJTC_class);
+            foreach ($MJTC_ref->getProperties(ReflectionProperty::IS_PUBLIC) as $MJTC_prop) {
+                $MJTC_k = $MJTC_prop->getName();
+                if ($MJTC_prop->isStatic() || in_array($MJTC_k, self::$MJTC_internal, true) || !preg_match('/^[A-Za-z0-9_]+$/', $MJTC_k)) {
+                    continue;
+                }
+                $MJTC_names[] = $MJTC_k;
+            }
+            self::$MJTC_names_cache[$MJTC_class] = $MJTC_names;
+        }
+        return self::$MJTC_names_cache[$MJTC_class];
+    }
+
+    /* $this->columns reduced to real, well-formed column names. */
+    private function MJTC_safeColumns() {
+        $MJTC_names = $this->MJTC_columnNames();
+        $MJTC_safe = array();
+        foreach ((array) $this->columns as $MJTC_k => $MJTC_v) {
+            if (!is_string($MJTC_k) || !in_array($MJTC_k, $MJTC_names, true)) {
+                continue;
+            }
+            // wpdb can only bind scalars; an array here was never a real value.
+            if (!is_scalar($MJTC_v) && !is_null($MJTC_v)) {
+                continue;
+            }
+            $MJTC_safe[$MJTC_k] = $MJTC_v;
+        }
+        return $MJTC_safe;
     }
 
     public function bind($MJTC_data) {
@@ -45,8 +94,10 @@ class MJTC_table {
             }
         } else { // update record
             if (isset($MJTC_data[$this->primarykey])) {
+                $MJTC_names = $this->MJTC_columnNames();
                 foreach ($MJTC_data AS $MJTC_k => $MJTC_v) {
-                    if (isset($this->$MJTC_k)) {
+                    // Only declared columns: never columns/tablename/primarykey/isnew.
+                    if (in_array($MJTC_k, $MJTC_names, true) && isset($this->$MJTC_k)) {
                         $this->$MJTC_k = $MJTC_v;
                         $this->columns[$MJTC_k] = $MJTC_v;
                     }
@@ -59,6 +110,8 @@ class MJTC_table {
     }
 
     function store() {
+        // Whatever filled $this->columns, only real column names reach wpdb.
+        $this->columns = $this->MJTC_safeColumns();
         if ($this->isnew == true) { // new record store
             majesticsupport::$_db->insert($this->tablename, $this->columns);
             if (majesticsupport::$_db->last_error == null) {
@@ -69,6 +122,9 @@ class MJTC_table {
                 return false;
             }
         } else { // record updated
+            if (!isset($this->columns[$this->primarykey])) {
+                return false;
+            }
             majesticsupport::$_db->update($this->tablename, $this->columns, array($this->primarykey => $this->columns[$this->primarykey]));
             if (majesticsupport::$_db->last_error != null) {
                 MJTC_includer::MJTC_getModel('systemerror')->addSystemError();

@@ -142,6 +142,9 @@ class MJTC_ticketController {
         if (! wp_verify_nonce( $MJTC_nonce, 'close-ticket-'.$MJTC_id) ) {
             die( 'Security check Failed' );
         }
+        if (!MJTC_access::MJTC_canReadTicket($MJTC_id)) {
+            MJTC_access::MJTC_deny();
+        }
         $MJTC_internalid = MJTC_request::MJTC_getVar('internalid');
         MJTC_includer::MJTC_getModel('ticket')->closeTicket($MJTC_id, $MJTC_internalid);
         if (is_admin()) {
@@ -330,6 +333,9 @@ class MJTC_ticketController {
         if (! wp_verify_nonce( $MJTC_nonce, 'delete-ticket-'.$MJTC_id) ) {
             die( 'Security check Failed' );
         }
+        if (!MJTC_access::MJTC_canReadTicket($MJTC_id)) {
+            MJTC_access::MJTC_deny();
+        }
         MJTC_includer::MJTC_getModel('ticket')->removeTicket($MJTC_id, $MJTC_internalid);
         if (is_admin()) {
             $MJTC_url = admin_url("admin.php?page=majesticsupport_ticket&mjslay=tickets");
@@ -436,6 +442,9 @@ class MJTC_ticketController {
         $MJTC_nonce = MJTC_request::MJTC_getVar('_wpnonce');
         if (! wp_verify_nonce( $MJTC_nonce, 'reopen-ticket-'.$MJTC_ticketid) ) {
             die( 'Security check Failed' );
+        }
+        if (!MJTC_access::MJTC_canReadTicket($MJTC_ticketid)) {
+            MJTC_access::MJTC_deny();
         }
         $MJTC_internalid = MJTC_request::MJTC_getVar('internalid');
         $MJTC_data['ticketid'] = $MJTC_ticketid;

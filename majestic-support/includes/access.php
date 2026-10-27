@@ -61,6 +61,40 @@ class MJTC_access {
         return self::MJTC_isAdmin() || current_user_can('ms_support_ticket_tickets') || self::MJTC_isStaff();
     }
 
+    /*
+     * Drop columns a customer or visitor has no business setting from a save
+     * request. The record table already refuses unknown columns; this stops a
+     * non-worker over-posting real but privileged columns of their own ticket
+     * or reply (status, staffid, priority, the AI/triage flags, merge state,
+     * read receipts, and so on). Workers are left untouched — an agent setting
+     * status or priority on a ticket is their job.
+     */
+    static function MJTC_filterSaveFields($MJTC_data, $MJTC_privileged) {
+        if (!is_array($MJTC_data) || self::MJTC_isWorker()) {
+            return $MJTC_data;
+        }
+        foreach ($MJTC_privileged as $MJTC_k) {
+            unset($MJTC_data[$MJTC_k]);
+        }
+        return $MJTC_data;
+    }
+
+    /* Ticket columns a non-worker must never set when creating/saving a ticket. */
+    static function MJTC_privilegedTicketFields() {
+        return array(
+            'staffid', 'status', 'isoverdue', 'isanswered', 'reopened', 'closed',
+            'closedby', 'closedreason', 'lock', 'duedate', 'aireplymode',
+            'sentiment', 'upsell_opportunity', 'feedbackemail', 'mergestatus',
+            'mergewith', 'mergenote', 'mergedate', 'multimergeparams', 'mergeuid',
+            'ticketviaemail', 'ticketviaemail_id', 'notificationid', 'customticketno',
+        );
+    }
+
+    /* Reply columns a non-worker must never set when posting a reply. */
+    static function MJTC_privilegedReplyFields() {
+        return array('rating', 'aireplymode', 'viewed_by', 'viewed_on');
+    }
+
     /* Administrators always; add-on staff only when the add-on grants $MJTC_task. */
     static function MJTC_staffMay($MJTC_task) {
         if (self::MJTC_isAdmin()) {

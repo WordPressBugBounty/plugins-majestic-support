@@ -1123,6 +1123,14 @@ class MJTC_ticketModel {
         if (! wp_verify_nonce( $MJTC_nonce, 'save-ticket-'.$MJTC_nonce_id) ) {
             die( 'Security check Failed' );
         }
+        // A front-end submission from a customer may set only the fields on the
+        // ticket form. Strip the privileged ones (status, staffid, the AI/merge
+        // flags, and the email-piping markers that would skip the captcha) so an
+        // over-posted field cannot ride in. Email piping calls this method
+        // directly with no form_request, and workers keep the full set.
+        if (MJTC_request::MJTC_getVar('form_request', 'post') === 'majesticsupport') {
+            $MJTC_data = MJTC_access::MJTC_filterSaveFields($MJTC_data, MJTC_access::MJTC_privilegedTicketFields());
+        }
         if (isset($MJTC_data['email'])) {
             $MJTC_checkduplicatetk = $this->checkIsTicketDuplicate($MJTC_data['subject'],$MJTC_data['email']);
             if(!$MJTC_checkduplicatetk){

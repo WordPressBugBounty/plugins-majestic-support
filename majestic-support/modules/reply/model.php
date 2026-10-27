@@ -137,6 +137,8 @@ class MJTC_replyModel {
             MJTC_message::MJTC_setMessage(esc_html(__('You are not allowed','majestic-support')), 'error');
             return false;
         }
+        // A customer posts only a message; privileged reply columns are not theirs.
+        $MJTC_data = MJTC_access::MJTC_filterSaveFields($MJTC_data, MJTC_access::MJTC_privilegedReplyFields());
         // check whether ticket is closed or not incase of ticket viw email
         if(isset($MJTC_data['ticketviaemail']) && $MJTC_data['ticketviaemail'] == 1){
             if(majesticsupport::$_config['reply_to_closed_ticket'] != 1){
@@ -223,8 +225,9 @@ class MJTC_replyModel {
 
         if ($MJTC_error == 0) {
             $MJTC_replyid = $MJTC_row->id;
-            // smart reply store
-            if (isset($MJTC_data['add_smartreply']) && $MJTC_data['add_smartreply'] == 1) {
+            // smart reply store — saving a canned response is agent work, so a
+            // customer posting add_smartreply must not create one.
+            if (isset($MJTC_data['add_smartreply']) && $MJTC_data['add_smartreply'] == 1 && MJTC_access::MJTC_isWorker()) {
                 $MJTC_samrtreplyTitle = MJTC_includer::MJTC_getModel('ticket')->getTicketSubjectById($MJTC_data['ticketid']);
                 $MJTC_samrtreply['id'] = '';
                 $MJTC_samrtreply['title'] = $MJTC_samrtreplyTitle;
@@ -410,6 +413,11 @@ class MJTC_replyModel {
             die( 'Security check Failed' );
         }
         if(!is_numeric($MJTC_replyid)) return false;
+        // The nonce only proves the request came from a page we rendered; it is
+        // not ownership. Confirm the caller may read the reply's ticket.
+        if (!MJTC_access::MJTC_canReadTicket($this->getTicketIdByReplyId($MJTC_replyid))) {
+            die( 'Security check Failed' );
+        }
         $MJTC_query = "SELECT reply.id AS replyid, reply.message AS message
                     FROM `" . majesticsupport::$_db->prefix . "mjtc_support_replies` AS reply
                     WHERE reply.id =  " . absint($MJTC_replyid) ;

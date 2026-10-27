@@ -21,8 +21,35 @@ class MJTC_ajax {
          * only, and each handler still checks who that user is.
          */
         $MJTC_visitor_functions = array('DataForDepandantField','MJTC_isFieldRequired','getHelpTopicByDepartment','getInstantFixes','recordInstantFixDeflection','recordInstantFixClick','subscribeForNotifications','unsubscribeFromNotifications','updateUserDevice','getTicketCloseReasonsForPopup','getDownloadById','getAllDownloads','storePrivateCredentials','getFormForPrivteCredentials','getPrivateCredentials','removePrivateCredential');
+        /*
+         * What a logged-in customer (a user who is not an agent or administrator)
+         * may call: the visitor set plus the tasks that appear on the front-end
+         * ticket pages — commerce helpers, merge/premade/smart-reply/time lookups,
+         * the AI controls. Each of those still enforces its own capability or
+         * nonce, so this list only has to be a superset of genuine customer use;
+         * it exists to keep the admin tooling (plugin install/activate, user
+         * search, translations, slug/config, reports, e-mail templates, logo
+         * deletes, dashboard layout, add-on install) out of a subscriber's reach.
+         */
+        $MJTC_customer_functions = array_merge($MJTC_visitor_functions, array(
+            'getWcOrderProductsAjax', 'getEDDOrderProductsAjax', 'getEDDProductlicensesAjax',
+            'getpremadeajax', 'getTicketsForMerging', 'getLatestReplyForMerging',
+            'getReplyDataByID', 'getTimeByReplyID', 'getTimeByNoteID', 'getInternalNoteForEdit',
+            'checkSmartReply', 'getSmartReply', 'getSmartReplyResponse', 'checkAIReplyTicketsBySubject',
+            'markedAsAiPoweredReply', 'getFilteredReplies', 'markUnmarkTicketNonPremiumAjax',
+            'linkTicketPaidSupportAjax', 'discardDraftTask', 'getmultiformlistajax',
+        ));
         $MJTC_task = MJTC_request::MJTC_getVar('task');
-        if (!is_user_logged_in() && !in_array($MJTC_task, $MJTC_visitor_functions, true)) {
+        // Pick the set this caller may reach: logged-out visitors, logged-in
+        // customers, or workers (agents/admins) who may use everything.
+        if (!is_user_logged_in()) {
+            $MJTC_role_allowed = $MJTC_visitor_functions;
+        } elseif (class_exists('MJTC_access') && !MJTC_access::MJTC_isWorker()) {
+            $MJTC_role_allowed = $MJTC_customer_functions;
+        } else {
+            $MJTC_role_allowed = $MJTC_functions_allowed;
+        }
+        if (!in_array($MJTC_task, $MJTC_role_allowed, true)) {
             die('Not Allowed!');
         }
         if($MJTC_task != '' && in_array($MJTC_task, $MJTC_functions_allowed, true)){

@@ -70,9 +70,28 @@ class MJTC_gdprModel {
         if (! wp_verify_nonce( $MJTC_nonce, 'save-usereraserequest-'.$MJTC_nonce_id) ) {
             die( 'Security check Failed' );
         }
-        if (!$MJTC_data['id']) { //new
+        // A request belongs to a help-desk user, and only its owner may edit it.
+        $MJTC_uid = (int) MJTC_includer::MJTC_getObjectClass('user')->MJTC_uid();
+        if ($MJTC_uid <= 0) {
+            die( 'Security check Failed' );
+        }
+        $MJTC_id = MJTC_access::MJTC_id(isset($MJTC_data['id']) ? (string) $MJTC_data['id'] : '');
+        if (isset($MJTC_data['id']) && $MJTC_data['id'] !== '' && !$MJTC_id) {
+            die( 'Security check Failed' );
+        }
+        if ($MJTC_id && (int) majesticsupport::$_db->get_var(majesticsupport::$_db->prepare("SELECT uid FROM `" . majesticsupport::$_db->prefix . "mjtc_support_erasedatarequests` WHERE id = %d", $MJTC_id)) !== $MJTC_uid) {
+            die( 'Security check Failed' );
+        }
+        // Only what the form asks for; owner, status and dates are not the
+        // requester's to set.
+        $MJTC_data = array(
+            'id'      => $MJTC_id ? $MJTC_id : '',
+            'subject' => isset($MJTC_data['subject']) ? $MJTC_data['subject'] : '',
+            'message' => '',
+        );
+        if (!$MJTC_id) { //new
     	    $MJTC_data['created'] = date_i18n('Y-m-d H:i:s');
-            $MJTC_data['uid'] = MJTC_includer::MJTC_getObjectClass('user')->MJTC_uid();
+            $MJTC_data['uid'] = $MJTC_uid;
             $MJTC_data['status'] = 1;
     	}
     	$MJTC_data = majesticsupport::MJTC_sanitizeData($MJTC_data); // MJTC_sanitizeData() function uses wordpress santize functions

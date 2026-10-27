@@ -5,7 +5,7 @@ Donate link: https://majesticsupport.com
 Tags:  customer support, helpdesk, support desk, support plugin, ticket system
 Requires at least: 5.5
 Tested up to: 7.0
-Stable tag: 1.2.2
+Stable tag: 1.2.3
 Requires PHP: 7.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -251,10 +251,19 @@ If you activate certain features in this plugin, the user's personal data, inclu
 
 == Changelog ==
 
-= 1.2.2 =
+= 1.2.3 =
+* Security: fixed an SQL injection available to logged-in users. Saved records can only write their own table's real columns; request data can no longer change column names, the target table or the record key.
+* Security: a GDPR erase request can only be edited by its owner, and its owner, status and date can no longer be set from the form.
+* Security: when a customer or visitor creates a ticket or posts a reply, privileged fields (status, assignee, priority flags, AI/triage flags, merge state, email-piping markers) are ignored; only agents and administrators may set them.
+* Security: closing, reopening, deleting a ticket and loading a reply for editing now confirm the requester owns or handles that ticket, not just that the request carried a valid form token.
+* Security: the AJAX endpoint now limits each visitor and customer to the actions their pages use; administration actions are reachable only by agents and administrators.
+* Security: ticket status links and cookies are now signed (HMAC) rather than merely encoded; links already sent by email continue to work.
 * Security: the AI-Powered Reply mode of a ticket or reply can only be changed by someone who works that ticket; the request nonce is now tied to the ticket and is no longer shown to customers or visitors.
 * Security: logged-out visitors can only reach the AJAX tasks the public help desk pages use.
 * Security: downloading all attachments of a reply now checks access to the reply's ticket.
+
+= 1.2.2 =
+* Maintenance release.
 
 = 1.2.1 =
 * Security: attachments can only be added to a ticket by its owner or by staff who work it; uploads require a nonce and a login.
