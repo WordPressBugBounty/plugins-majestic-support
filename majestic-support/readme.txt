@@ -5,7 +5,7 @@ Donate link: https://majesticsupport.com
 Tags:  customer support, helpdesk, support desk, support plugin, ticket system
 Requires at least: 5.5
 Tested up to: 7.0
-Stable tag: 1.2.3
+Stable tag: 1.2.4
 Requires PHP: 7.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -250,6 +250,9 @@ If you activate certain features in this plugin, the user's personal data, inclu
 * google fcm ([Google](https://policies.google.com/?hl=en))
 
 == Changelog ==
+
+= 1.2.4 =
+* Fix: Zywrap AI replies now read the API's plain-JSON response correctly, ending the "Parse Error" shown after a successful reply, and show a clear, translated message when the API reports a problem (invalid key, out of credits, rate limit, or service outage). AI requests are no longer sent when no Zywrap API key is configured.
 
 = 1.2.3 =
 * Security: fixed an SQL injection available to logged-in users. Saved records can only write their own table's real columns; request data can no longer change column names, the target table or the record key.

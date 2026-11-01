@@ -1047,6 +1047,99 @@ class MJTC_zywrapModel {
             array('%s', '%s', '%s', '%d', '%d', '%d', '%f', '%d', '%s', '%s', '%s')
         );
     }
+
+    /**
+     * Read a /v1/proxy reply body.
+     *
+     * Zywrap now answers with plain JSON and a real HTTP status; it only streams
+     * `data: ` lines when the request sends "stream": true (we never do). So we
+     * decode the whole body first, and fall back to the old SSE lines only so a
+     * legacy streaming reply still parses. Returns the decoded array, or null
+     * when the body is not JSON at all (e.g. a Cloudflare HTML error page).
+     */
+    private function MJTC_parseZywrapBody($raw_response) {
+        $body_json = json_decode((string) $raw_response, true);
+        if (is_array($body_json)) {
+            return $body_json;
+        }
+        $body_json = null;
+        foreach (explode("\n", (string) $raw_response) as $line) {
+            $line = trim($line);
+            if (strpos($line, 'data: ') === 0) {
+                $data = json_decode(substr($line, 6), true);
+                if (is_array($data) && (isset($data['output']) || isset($data['error']))) {
+                    $body_json = $data;
+                }
+            }
+        }
+        return $body_json;
+    }
+
+    /**
+     * Build a short, translated, agent-facing message for a failed /v1/proxy
+     * reply, keyed on the Zywrap `code`. Falls back to the reply's own `error`
+     * (call errors) or `message` (key/limit errors, plus an `errors` list for a
+     * malformed request), and treats a non-JSON body (Cloudflare 502/521/524) as
+     * a temporary outage without echoing the HTML. $retry_after is the
+     * Retry-After header, if the API sent one.
+     */
+    private function MJTC_zywrapErrorMessage($http_code, $body_json, $raw_response, $retry_after = '') {
+        // Not JSON at all: the API or its edge is down. Don't show the HTML.
+        if (!is_array($body_json)) {
+            return __('Zywrap is unavailable right now. Please try again later.', 'majestic-support');
+        }
+
+        $code = isset($body_json['code']) ? (string) $body_json['code'] : '';
+        switch ($code) {
+            case 'api_key_missing':
+            case 'api_key_invalid':
+            case 'api_key_revoked':
+            case 'api_key_no_user':
+                return __('The Zywrap key is missing or no longer valid. Please reconnect Zywrap in the settings.', 'majestic-support');
+            case 'user_blocked':
+            case 'email_unverified':
+                return __('The Zywrap account needs attention. Please sign in at zywrap.com.', 'majestic-support');
+            case 'insufficient_credits':
+                return __('The Zywrap account is out of credits. Please top up at zywrap.com.', 'majestic-support');
+            case 'model_requires_paid_credits':
+                return __('Only free credits are left, and they do not pay for this AI model. Choose another model or add credits.', 'majestic-support');
+            case 'wrapper_not_found':
+            case 'model_not_found':
+                return __('This AI action is not available. Please update the plugin, or choose another model.', 'majestic-support');
+            case 'rate_limited':
+            case 'free_limit_reached':
+            case 'key_credit_limit':
+                if ($retry_after !== '' && absint($retry_after) > 0) {
+                    return sprintf(
+                        /* translators: %d: number of seconds to wait before retrying. */
+                        __('Too many requests right now. Please wait %d seconds and try again.', 'majestic-support'),
+                        absint($retry_after)
+                    );
+                }
+                return __('Too many requests right now. Please wait a moment and try again.', 'majestic-support');
+            case 'provider_error':
+            case 'internal_error':
+                return __('The AI service had a problem. Please try again.', 'majestic-support');
+        }
+
+        // No known code: surface the reply's own text.
+        if (isset($body_json['error'])) {
+            return is_string($body_json['error']) ? $body_json['error'] : wp_json_encode($body_json['error']);
+        }
+        if (isset($body_json['message'])) {
+            $msg = (string) $body_json['message'];
+            if (!empty($body_json['errors'])) {
+                $msg .= ' ' . wp_json_encode($body_json['errors']);
+            }
+            return $msg;
+        }
+        return sprintf(
+            /* translators: %d: HTTP status code. */
+            __('Unexpected Zywrap response (HTTP %d).', 'majestic-support'),
+            absint($http_code)
+        );
+    }
+
     /**
      * Fetch all active AI Wrappers grouped by Category
      */
@@ -1225,37 +1318,20 @@ class MJTC_zywrapModel {
             wp_send_json_error(array('message' => __('Connection Error: ', 'majestic-support') . $response->get_error_message()));
         }
 
-        $http_code = wp_remote_retrieve_response_code($response);
+        $http_code = (int) wp_remote_retrieve_response_code($response);
         $raw_response = wp_remote_retrieve_body($response);
 
-        // 6. ZYWRAP V1 STREAM PARSER (From the PHP SDK)
-        $lines = explode("\n", $raw_response);
-        $finalJson = null;
-        foreach ($lines as $line) {
-            $line = trim($line);
-            if (strpos($line, 'data: ') === 0) {
-                $data = json_decode(substr($line, 6), true);
-                if ($data && (isset($data['output']) || isset($data['error']))) {
-                    $finalJson = substr($line, 6);
-                }
-            }
-        }
-
-        $body_json = $finalJson ? json_decode($finalJson, true) : null;
+        // 6. Read the reply: plain JSON now, legacy SSE lines as a fallback.
+        $body_json = $this->MJTC_parseZywrapBody($raw_response);
 
         // 7. Output Handling
-        if ($http_code === 200 && $body_json && isset($body_json['output'])) {
+        if ($http_code === 200 && is_array($body_json) && isset($body_json['output']) && !isset($body_json['error'])) {
             $this->log_usage($body_json, $wrapper_code, $latency_ms);
             wp_send_json_success(array('output' => $body_json['output']));
         } else {
-            $error_msg = __('Unknown API Error', 'majestic-support');
-            if ($body_json && isset($body_json['error'])) {
-                $error_msg = is_string($body_json['error']) ? $body_json['error'] : wp_json_encode($body_json['error']);
-            } elseif ($body_json && isset($body_json['message'])) {
-                $error_msg = $body_json['message'];
-            } elseif (!$body_json && !empty($raw_response)) {
-                $error_msg = __('Parse Error:', 'majestic-support') . ' ' . substr(wp_strip_all_tags($raw_response), 0, 150);
-            }
+            $retry_after = wp_remote_retrieve_header($response, 'retry-after');
+            $error_msg = $this->MJTC_zywrapErrorMessage($http_code, $body_json, $raw_response, $retry_after);
+            $this->log_usage(is_array($body_json) ? $body_json : array(), $wrapper_code, $latency_ms, 'failed', $error_msg);
             wp_send_json_error(array('message' => $error_msg));
         }
     }
@@ -1608,39 +1684,22 @@ class MJTC_zywrapModel {
         $rawResponse = wp_remote_retrieve_body($MJTC_response);
         $httpCode = (int) wp_remote_retrieve_response_code($MJTC_response);
 
-        $finalJson = null;
-        $responseData = null;
-
-        // 1. Check if the API threw a direct JSON error (e.g. 400 Bad Request)
-        $directJson = json_decode($rawResponse, true);
-        if ($directJson !== null && isset($directJson['error'])) {
-            $responseData = $directJson;
-        } else {
-            // 2. Parse it as a successful Data Stream (SSE)
-            foreach (explode("\n", $rawResponse) as $line) {
-                $line = trim($line);
-                if (strpos($line, 'data: ') === 0) {
-                    $data = json_decode(substr($line, 6), true);
-                    if ($data && (isset($data['output']) || isset($data['error']))) {
-                        $responseData = $data;
-                    }
-                }
-            }
-        }
+        // Read the reply: plain JSON now, legacy SSE lines as a fallback.
+        $responseData = $this->MJTC_parseZywrapBody($rawResponse);
 
         // Determine actual status
-        $status = ($httpCode === 200 && $responseData && !isset($responseData['error'])) ? 'success' : 'error';
-        
+        $status = ($httpCode === 200 && is_array($responseData) && isset($responseData['output']) && !isset($responseData['error'])) ? 'success' : 'error';
+
         // Extract the exact error message if it failed
         $errorMessage = null;
         if ($status === 'error') {
-            if (isset($responseData['error'])) {
-                $errorMessage = is_array($responseData['error']) ? json_encode($responseData['error']) : $responseData['error'];
-            } else {
-                // WordPress standard: Use wp_strip_all_tags instead of strip_tags
-                // Also adjusted concatenation to avoid potential translation placeholder issues later
-                $errorMessage = __('API Error (HTTP ', 'majestic-support') . $httpCode . '): ' . substr(wp_strip_all_tags($rawResponse), 0, 200);
-            }
+            $retryAfter = wp_remote_retrieve_header($MJTC_response, 'retry-after');
+            $errorMessage = $this->MJTC_zywrapErrorMessage($httpCode, $responseData, $rawResponse, $retryAfter);
+        }
+
+        // Guard the usage-log reads below against a non-JSON (null) body.
+        if (!is_array($responseData)) {
+            $responseData = array();
         }
 
         // --- LOG USAGE ---
@@ -1790,6 +1849,12 @@ class MJTC_zywrapModel {
         if (empty($payload['wrapper_code']) || !$this->isAllowedSupportWrapper($payload['wrapper_code'])) {
             return array('error' => __('Invalid support AI workflow.', 'majestic-support'));
         }
+        // Never contact the API without a key: an empty Bearer token only wastes
+        // a round-trip and returns an auth error. Callers that pass the stored
+        // option directly can hand us an empty/false key.
+        if (empty($api_key)) {
+            return false;
+        }
         $api_url = 'https://api.zywrap.com/v1/proxy';
         $start_time = microtime(true); // Start timing
 
@@ -1820,44 +1885,32 @@ class MJTC_zywrapModel {
         }
 
         $raw_response = wp_remote_retrieve_body($response);
+        $http_code = (int) wp_remote_retrieve_response_code($response);
 
-        // Stream Parser (matching generateReply)
-        $lines = explode("\n", $raw_response);
-        $finalJson = null;
-        foreach ($lines as $line) {
-            $line = trim($line);
-            if (strpos($line, 'data: ') === 0) {
-                $data = json_decode(substr($line, 6), true);
-                if ($data && (isset($data['output']) || isset($data['error']))) {
-                    $finalJson = substr($line, 6);
-                }
-            }
-        }
-
-        $body_json = $finalJson ? json_decode($finalJson, true) : null;
-
-        // Handle API Structural Errors (e.g., Insufficient credits)
-        if ($body_json && isset($body_json['error'])) {
-            $error_msg = sprintf(
-                /* translators: %s: The specific API error message. */
-                esc_html__( 'Zywrap Engine API Error: %s', 'majestic-support' ),
-                esc_html( $body_json['error'] )
-            );
-            
-            // Push the clean string trace message to your system error logs layout view
-            MJTC_includer::MJTC_getModel('systemerror')->addSystemError($error_msg);
-            
-            // Log as failed attempt
-            $this->log_usage($body_json, $payload['wrapper_code'], $latency_ms, 'failed', $error_msg);
-            return false;
-        }
+        // Read the reply: plain JSON now, legacy SSE lines as a fallback.
+        $body_json = $this->MJTC_parseZywrapBody($raw_response);
 
         // Handle Success
-        if ($body_json && isset($body_json['output'])) {
+        if ($http_code === 200 && is_array($body_json) && isset($body_json['output']) && !isset($body_json['error'])) {
             $this->log_usage($body_json, $payload['wrapper_code'], $latency_ms, 'success');
             return $body_json['output'];
         }
 
+        // Handle errors: structural (credits/limits), key problems, provider
+        // failures, or a non-JSON outage. Keyed on the Zywrap `code`.
+        $retry_after = wp_remote_retrieve_header($response, 'retry-after');
+        $error_msg = $this->MJTC_zywrapErrorMessage($http_code, $body_json, $raw_response, $retry_after);
+
+        MJTC_includer::MJTC_getModel('systemerror')->addSystemError(
+            sprintf(
+                /* translators: %s: The specific API error message. */
+                esc_html__( 'Zywrap Engine API Error: %s', 'majestic-support' ),
+                esc_html( $error_msg )
+            )
+        );
+
+        // Log as failed attempt
+        $this->log_usage(is_array($body_json) ? $body_json : array(), $payload['wrapper_code'], $latency_ms, 'failed', $error_msg);
         return false;
     }
     
