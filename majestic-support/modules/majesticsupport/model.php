@@ -3151,8 +3151,42 @@ class MJTC_majesticsupportModel {
     function getSanitizedEditorData($MJTC_data){
         $MJTC_data = wp_filter_post_kses($MJTC_data);
         if ($MJTC_data != null){
+            $MJTC_data = $this->MJTC_stripVenoboxBinding($MJTC_data);
             $MJTC_data = MJTC_majesticsupportphplib::MJTC_stripslashes(wpautop($MJTC_data));
         }
+        return $MJTC_data;
+    }
+
+    /**
+     * Neutralise the VenoBox lightbox binding in user-authored editor content.
+     *
+     * wp_kses_post keeps <a class="venobox" ...> and preserves numeric character
+     * references (e.g. &#34;) inside href. The bundled VenoBox binder is attached
+     * to every .venobox link and copies the browser-decoded href straight into
+     * innerHTML, so a crafted href could break out and run script in a staff
+     * session. Legitimate venobox links are built by the plugin's own templates
+     * around attachments and never come through the editor, so we drop the
+     * `venobox` class token (which the binder selects on) and any data-href from
+     * stored content. Paired with the DOM-based image build in venobox.js, the
+     * lightbox can no longer be driven from attacker-supplied markup.
+     */
+    private function MJTC_stripVenoboxBinding($MJTC_data){
+        if ($MJTC_data === '' || stripos($MJTC_data, 'venobox') === false){
+            return $MJTC_data;
+        }
+        // Remove the `venobox` token from any class attribute (drop the whole
+        // attribute when nothing else is left).
+        $MJTC_data = preg_replace_callback(
+            '/\sclass\s*=\s*("|\')(.*?)\1/is',
+            function($MJTC_m){
+                $MJTC_class = preg_replace('/\bvenobox\b/i', '', $MJTC_m[2]);
+                $MJTC_class = trim(preg_replace('/\s+/', ' ', $MJTC_class));
+                return ($MJTC_class === '') ? '' : ' class=' . $MJTC_m[1] . $MJTC_class . $MJTC_m[1];
+            },
+            $MJTC_data
+        );
+        // Drop data-href, which the binder prefers over href as the image source.
+        $MJTC_data = preg_replace('/\sdata-href\s*=\s*("|\').*?\1/is', '', $MJTC_data);
         return $MJTC_data;
     }
 
