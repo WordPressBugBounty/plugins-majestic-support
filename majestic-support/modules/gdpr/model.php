@@ -95,7 +95,7 @@ class MJTC_gdprModel {
             $MJTC_data['status'] = 1;
     	}
     	$MJTC_data = majesticsupport::MJTC_sanitizeData($MJTC_data); // MJTC_sanitizeData() function uses wordpress santize functions
-    	$MJTC_data['message'] = MJTC_includer::MJTC_getModel('majesticsupport')->getSanitizedEditorData($_POST['message']);// MJTC_sanitizeData() function uses wordpress santize functions
+    	$MJTC_data['message'] = MJTC_includer::MJTC_getModel('majesticsupport')->getSanitizedEditorData($_POST['message'], true);// MJTC_sanitizeData() uses WP sanitize functions; strip ids from visitor content
     	$MJTC_row = MJTC_includer::MJTC_getTable('erasedatarequests');
     	$MJTC_data = MJTC_includer::MJTC_getModel('majesticsupport')->stripslashesFull($MJTC_data);// remove slashes with quotes.
     	$MJTC_error = 0;

@@ -3148,13 +3148,33 @@ class MJTC_majesticsupportModel {
         echo wp_kses($MJTC_html, MJTC_ALLOWED_TAGS);
     }
 
-    function getSanitizedEditorData($MJTC_data){
+    function getSanitizedEditorData($MJTC_data, $MJTC_strip_ids = false){
         $MJTC_data = wp_filter_post_kses($MJTC_data);
         if ($MJTC_data != null){
             $MJTC_data = $this->MJTC_stripVenoboxBinding($MJTC_data);
+            if ($MJTC_strip_ids){
+                $MJTC_data = $this->MJTC_stripHtmlIds($MJTC_data);
+            }
             $MJTC_data = MJTC_majesticsupportphplib::MJTC_stripslashes(wpautop($MJTC_data));
         }
         return $MJTC_data;
+    }
+
+    /**
+     * Remove id attributes from user-authored content.
+     *
+     * wp_kses_post keeps the global `id` attribute, so a visitor's message could
+     * carry an element whose id matches one a first-party script selects on
+     * (e.g. jQuery('#tabs')). jQuery UI widgets bound to such a selector will then
+     * act on attacker markup and can fetch/write remote content in a staff
+     * session. No user-authored message legitimately needs an id, so we drop them
+     * from visitor/customer ticket and reply content before storage.
+     */
+    private function MJTC_stripHtmlIds($MJTC_data){
+        if ($MJTC_data === '' || !preg_match('/\sid\s*=/i', $MJTC_data)){
+            return $MJTC_data;
+        }
+        return preg_replace('/\sid\s*=\s*("|\')[^"\']*\1/is', '', $MJTC_data);
     }
 
     /**
@@ -3171,22 +3191,26 @@ class MJTC_majesticsupportModel {
      * lightbox can no longer be driven from attacker-supplied markup.
      */
     private function MJTC_stripVenoboxBinding($MJTC_data){
-        if ($MJTC_data === '' || stripos($MJTC_data, 'venobox') === false){
+        if ($MJTC_data === '' || !preg_match('/venobox|vbox-item|data-(?:gall|vbtype|titleattr|href)/i', $MJTC_data)){
             return $MJTC_data;
         }
-        // Remove the `venobox` token from any class attribute (drop the whole
-        // attribute when nothing else is left).
+        // Remove the `venobox` / `vbox-item` tokens from any class attribute: the
+        // lightbox binds on the first and builds its navigation gallery from the
+        // second, so either lets user markup opt into the lightbox. Drop the whole
+        // attribute when nothing else is left.
         $MJTC_data = preg_replace_callback(
             '/\sclass\s*=\s*("|\')(.*?)\1/is',
             function($MJTC_m){
-                $MJTC_class = preg_replace('/\bvenobox\b/i', '', $MJTC_m[2]);
+                $MJTC_class = preg_replace('/\b(?:venobox|vbox-item)\b/i', '', $MJTC_m[2]);
                 $MJTC_class = trim(preg_replace('/\s+/', ' ', $MJTC_class));
                 return ($MJTC_class === '') ? '' : ' class=' . $MJTC_m[1] . $MJTC_class . $MJTC_m[1];
             },
             $MJTC_data
         );
-        // Drop data-href, which the binder prefers over href as the image source.
-        $MJTC_data = preg_replace('/\sdata-href\s*=\s*("|\').*?\1/is', '', $MJTC_data);
+        // Strip the data-* attributes the lightbox reads to join a gallery, pick an
+        // image source, or resolve the caption/title, so user markup cannot drive
+        // it even if a class token were reintroduced some other way.
+        $MJTC_data = preg_replace('/\sdata-(?:href|gall|vbtype|titleattr)\s*=\s*("|\').*?\1/is', '', $MJTC_data);
         return $MJTC_data;
     }
 

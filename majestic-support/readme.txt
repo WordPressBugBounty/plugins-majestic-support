@@ -5,7 +5,7 @@ Donate link: https://majesticsupport.com
 Tags:  customer support, helpdesk, support desk, support plugin, ticket system
 Requires at least: 5.5
 Tested up to: 7.0
-Stable tag: 1.2.5
+Stable tag: 1.2.6
 Requires PHP: 7.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -250,6 +250,12 @@ If you activate certain features in this plugin, the user's personal data, inclu
 * google fcm ([Google](https://policies.google.com/?hl=en))
 
 == Changelog ==
+
+= 1.2.6 =
+* Security: closed a stored cross-site scripting (XSS) route where a crafted message could place an element the ticket screen's tab script would pick up and load a remote page into the admin view. The unused tab initialisation was removed from the ticket screens, and id attributes are now stripped from visitor message content.
+* Security: closed a follow-up stored cross-site scripting (XSS) route where a crafted message link could join the attachment image gallery and run script through the lightbox caption. The gallery now only shows the plugin's own attachment items, captions are rendered as plain text, the lightbox refuses unsafe link schemes (javascript:, data:), and such links are stripped from saved message content.
+* Security: hardened the AI "smart reply" ticket lookup against SQL injection through the ticket subject. The subject, message and all numeric limits are now bound with the plugin's prepared-statement helpers, and the feature remains restricted to administrators and permitted agents.
+* Security: closed a captcha bypass on ticket creation. The privileged-field filter now runs on every ticket save, so a visitor can no longer over-post the internal email-piping marker to skip captcha validation when creating a ticket.
 
 = 1.2.5 =
 * Security: fixed a stored cross-site scripting (XSS) issue where a ticket or reply message could carry a crafted lightbox ("venobox") link that ran script in a staff member's browser when opened. Message content can no longer attach the lightbox, and the lightbox now builds image previews safely, so existing messages are protected too.

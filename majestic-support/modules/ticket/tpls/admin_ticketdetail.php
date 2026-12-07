@@ -122,7 +122,6 @@ $majesticsupport_js ="
                 jQuery('input#timer_time_in_seconds').val(jQuery('div.timer').data('seconds'));
             }
         });
-        jQuery('#tabs').tabs();
         jQuery('#tk_attachment_add').click(function () {
             var obj = this;
             var att_flag = jQuery(this).attr('data-ident');

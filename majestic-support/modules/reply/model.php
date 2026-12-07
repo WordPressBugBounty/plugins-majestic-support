@@ -188,7 +188,7 @@ class MJTC_replyModel {
         if(isset($MJTC_data['ticketviaemail']) && $MJTC_data['ticketviaemail'] == 1){
             $MJTC_data['message'] = $tempmessage;
         }else{
-            $MJTC_data['message'] = MJTC_includer::MJTC_getModel('majesticsupport')->getSanitizedEditorData($_POST['mjsupport_message']);
+            $MJTC_data['message'] = MJTC_includer::MJTC_getModel('majesticsupport')->getSanitizedEditorData($_POST['mjsupport_message'], true);
         }
         if(empty($MJTC_data['message'])){
             MJTC_message::MJTC_setMessage(esc_html(__('Message field cannot be empty', 'majestic-support')), 'error');

@@ -256,9 +256,6 @@ if (majesticsupport::$_config['offline'] == 2) {
                 jQuery('div#action-div a.button').click(function(e) {
                     e.preventDefault();
                 });";
-                if($MJTC_printflag != true){
-                    $majesticsupport_js .=" jQuery('#tabs').tabs();";
-                }
                 $majesticsupport_js .="
                 jQuery('#tk_attachment_add').click(function() {
                     var obj = this;

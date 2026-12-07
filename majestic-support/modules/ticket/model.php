@@ -1125,12 +1125,17 @@ class MJTC_ticketModel {
         }
         // A front-end submission from a customer may set only the fields on the
         // ticket form. Strip the privileged ones (status, staffid, the AI/merge
-        // flags, and the email-piping markers that would skip the captcha) so an
-        // over-posted field cannot ride in. Email piping calls this method
-        // directly with no form_request, and workers keep the full set.
-        if (MJTC_request::MJTC_getVar('form_request', 'post') === 'majesticsupport') {
-            $MJTC_data = MJTC_access::MJTC_filterSaveFields($MJTC_data, MJTC_access::MJTC_privilegedTicketFields());
-        }
+        // flags, and the email-piping marker `ticketviaemail` that would skip the
+        // captcha) so an over-posted field cannot ride in. Run this on EVERY save
+        // and not just when form_request=majesticsupport is present: the public
+        // add-ticket form carries that hidden field, but an attacker can reach
+        // saveticket() with the public save-ticket nonce while omitting it, and
+        // the old gate then skipped the filter, letting ticketviaemail=1 bypass
+        // the captcha below. The nonce check above already guarantees we are in a
+        // genuine form submission (email piping runs from cron and never carries
+        // a valid save-ticket nonce, so it never reaches this line), and the
+        // filter leaves workers (admin/staff) untouched, so this is safe.
+        $MJTC_data = MJTC_access::MJTC_filterSaveFields($MJTC_data, MJTC_access::MJTC_privilegedTicketFields());
         if (isset($MJTC_data['email'])) {
             $MJTC_checkduplicatetk = $this->checkIsTicketDuplicate($MJTC_data['subject'],$MJTC_data['email']);
             if(!$MJTC_checkduplicatetk){
@@ -1282,7 +1287,7 @@ class MJTC_ticketModel {
         }
         $MJTC_data['lastreply'] = isset($MJTC_data['lastreply']) ? $MJTC_data['lastreply'] : '';
         if (isset($MJTC_data['mjsupport_message'])) {
-            $MJTC_data['message'] = MJTC_includer::MJTC_getModel('majesticsupport')->getSanitizedEditorData($_POST['mjsupport_message']); // use mjsupport_message to avoid conflict
+            $MJTC_data['message'] = MJTC_includer::MJTC_getModel('majesticsupport')->getSanitizedEditorData($_POST['mjsupport_message'], true); // use mjsupport_message to avoid conflict; strip ids from visitor content
             $mjsupport_message = MJTC_includer::MJTC_getModel('majesticsupport')->msremovetags($MJTC_data['message']);
             $mjsupport_message = MJTC_includer::MJTC_getModel('majesticsupport')->stripslashesFull($mjsupport_message);
         }
@@ -3382,15 +3387,15 @@ class MJTC_ticketModel {
                     t.subject,
                     t.message,
                     t.created,
-                    3 * IFNULL(MATCH(t.subject) AGAINST('" . sanitize_text_field($MJTC_subject) . "' IN NATURAL LANGUAGE MODE), 0) AS subject_score,
-                    1 * IFNULL(MATCH(t.message) AGAINST('" . sanitize_text_field($MJTC_message) . "' IN NATURAL LANGUAGE MODE), 0) AS message_score,
-                    t.subject LIKE '%" . sanitize_text_field($MJTC_subject) . "%' AS is_exact_subject_match,
-                    t.message LIKE '%" . sanitize_text_field($MJTC_message) . "%' AS is_exact_message_match
+                    3 * IFNULL(MATCH(t.subject) AGAINST('" . MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_subject) . "' IN NATURAL LANGUAGE MODE), 0) AS subject_score,
+                    1 * IFNULL(MATCH(t.message) AGAINST('" . MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_message) . "' IN NATURAL LANGUAGE MODE), 0) AS message_score,
+                    t.subject LIKE '" . MJTC_majesticsupportphplib::MJTC_sql_like($MJTC_subject) . "' AS is_exact_subject_match,
+                    t.message LIKE '" . MJTC_majesticsupportphplib::MJTC_sql_like($MJTC_message) . "' AS is_exact_message_match
                 FROM `" . majesticsupport::$_db->prefix . "mjtc_support_tickets` t
                 WHERE t.id != " . absint($MJTC_id) . "
                 " . $MJTC_agentquery . "
             ) AS t_scores
-            HAVING total_relevance > " . sanitize_text_field($min_relevance) . "
+            HAVING total_relevance > " . floatval($min_relevance) . "
             ORDER BY total_relevance DESC LIMIT 50";
 
         $MJTC_tickets = majesticsupport::$_db->get_results($MJTC_query_tickets);
@@ -3398,9 +3403,9 @@ class MJTC_ticketModel {
         // Query for Smart Replies
         $MJTC_query_smart_replies = 'SELECT id,title,reply, MATCH (ticketsubjects) AGAINST ("' . MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_subject) . '" IN NATURAL LANGUAGE MODE) AS relevance
                                 FROM `' . majesticsupport::$_db->prefix . 'mjtc_support_smartreplies`
-                                WHERE MATCH (ticketsubjects) AGAINST("' . sanitize_text_field($MJTC_subject) . '" IN NATURAL LANGUAGE MODE)
-                                HAVING relevance > ' . sanitize_text_field($min_relevance) . '
-                                ORDER BY relevance DESC LIMIT ' . sanitize_text_field($MJTC_limit) . ';';
+                                WHERE MATCH (ticketsubjects) AGAINST("' . MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_subject) . '" IN NATURAL LANGUAGE MODE)
+                                HAVING relevance > ' . floatval($min_relevance) . '
+                                ORDER BY relevance DESC LIMIT ' . absint($MJTC_limit) . ';';
 
         $MJTC_smart_replies = majesticsupport::$_db->get_results($MJTC_query_smart_replies);
 

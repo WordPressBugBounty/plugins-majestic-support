@@ -79,6 +79,10 @@
                     closeVbox();
                 };
                 obj.addClass('vbox-item');
+                // Mark items the plugin actually initialised with a DOM property
+                // (not a data-* attribute, which stored HTML can forge) so the
+                // gallery collector can exclude attacker-injected .vbox-item nodes.
+                this.mjtcVbInit = true;
                 obj.data('framewidth', option.framewidth);
                 obj.data('frameheight', option.frameheight);
                 obj.data('border', option.border);
@@ -125,6 +129,11 @@
 
                     // set a different url to be loaded using data-href="" - thanx @pixeline
                     dest = obj.data('href') || obj.attr('href');
+                    // Reject dangerous URL schemes before dest reaches any sink
+                    // (iframe/ajax/inline/image). The plugin only ever points the
+                    // lightbox at real attachment URLs, so this is transparent to
+                    // normal use and blocks javascript:/vbscript:/data: payloads.
+                    if (typeof dest === 'string' && /^\s*(?:javascript|vbscript|data)\s*:/i.test(dest)) { dest = '#'; }
                     extraCss = obj.data( 'css' ) || '';
                     title = obj.attr(obj.data('titleattr')) || '';
 
@@ -320,7 +329,7 @@
                     if (gallItems) {
                         items = gallItems;
                     } else {
-                        items = $('.vbox-item[data-gall="' + thisgall + '"]');
+                        items = $('.vbox-item[data-gall="' + thisgall + '"]').filter(function(){ return this.mjtcVbInit === true; });
                     }
 
                     thenext = items.eq( items.index(obj) + 1 );
@@ -392,6 +401,7 @@
                     border = destination.data('border');
                     bgcolor = destination.data('bgcolor');
                     dest = destination.data('href') || destination.attr('href');
+                    if (typeof dest === 'string' && /^\s*(?:javascript|vbscript|data)\s*:/i.test(dest)) { dest = '#'; }
 
                     autoplay = destination.data('autoplay');
 
@@ -713,7 +723,7 @@
                 /* -------- FADE-IN THE NEW CONTENT -------- */
                 function updateoverlay(){
 
-                    blocktitle.html(title);
+                    blocktitle.text(title);
 
                     content.find(">:first-child").addClass('figlio').css({
                         'width': framewidth,
