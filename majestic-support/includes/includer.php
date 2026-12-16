@@ -16,6 +16,16 @@ class MJTC_includer {
     public static function MJTC_include_file($MJTC_filename, $MJTC_module_name = null) {
         $MJTC_module_name = MJTC_majesticsupportphplib::MJTC_clean_file_path($MJTC_module_name);
         $MJTC_filename = MJTC_majesticsupportphplib::MJTC_clean_file_path($MJTC_filename);
+        // Central guard: a template whose name begins with admin_ is a wp-admin
+        // view (ticket lists, settings with stored API keys, and so on) and must
+        // never be rendered for a visitor who is not a help-desk worker, however
+        // the render was reached (a module task dispatch, a trailing-space
+        // request, a theme override, etc). The controllers' own canaddfile()
+        // gate stays; this is the single defence that holds even if it is bypassed.
+        if (strpos((string) $MJTC_filename, 'admin_') === 0
+            && !current_user_can('ms_support_ticket') && !current_user_can('manage_options')) {
+            return;
+        }
         if ($MJTC_module_name != null) {
             $MJTC_file_path = MJTC_includer::MJTC_getPluginPath($MJTC_module_name,'file',$MJTC_filename);
             if (!is_admin() && file_exists(MJTC_PLUGIN_PATH . 'includes/css/style.css')) {

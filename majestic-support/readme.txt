@@ -5,7 +5,7 @@ Donate link: https://majesticsupport.com
 Tags:  customer support, helpdesk, support desk, support plugin, ticket system
 Requires at least: 5.5
 Tested up to: 7.0
-Stable tag: 1.2.6
+Stable tag: 1.2.7
 Requires PHP: 7.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -250,6 +250,12 @@ If you activate certain features in this plugin, the user's personal data, inclu
 * google fcm ([Google](https://policies.google.com/?hl=en))
 
 == Changelog ==
+
+= 1.2.7 =
+* Security: fixed an unauthenticated access-control flaw where the plugin's admin views (the ticket list, with customer names, e-mail addresses, tracking ids and message previews; and the Settings screen, with stored keys such as the reCAPTCHA secret and Mailchimp API key) could be printed to a logged-out visitor through a crafted request. The capability check now runs before any module controller is loaded, so no admin view is produced for a request that is not allowed; a trailing-space variant of the task markers that slipped past the old check is rejected; and no "admin_" screen is ever rendered for a visitor who is not a help-desk worker.
+* Security: closed a stored cross-site scripting (XSS) route on the ticket detail screen where a crafted link in a visitor message could be parsed as HTML by the smooth-scroll script when a staff member clicked it. The script now only scrolls to genuine in-page anchors and never interprets a link target as markup.
+* Security: hardened several database lookups against SQL injection — the ticket e-mail ban check, the dependent-field lookup, and the lookups used by the third-party importer now bind values through the plugin's prepared-statement helper instead of only sanitising them.
+* Security: the destructive GDPR actions (delete a user's data, anonymise a user's data, delete a GDPR field) now require full administrator capability, matching the GDPR field save.
 
 = 1.2.6 =
 * Security: closed a stored cross-site scripting (XSS) route where a crafted message could place an element the ticket screen's tab script would pick up and load a remote page into the admin view. The unused tab initialisation was removed from the ticket screens, and id attributes are now stripped from visitor message content.

@@ -443,7 +443,7 @@ class MJTC_fieldorderingModel {
             if (!empty($MJTC_data['depandant_field']) && $MJTC_data['depandant_field'] != null ) {
 
                 $MJTC_query = "SELECT * FROM " . majesticsupport::$_db->prefix . "mjtc_support_fieldsordering where
-                field = '". sanitize_text_field($MJTC_data['depandant_field'])."'";
+                field = '". MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_data['depandant_field'])."'";
                 $MJTC_child = majesticsupport::$_db->get_row($MJTC_query);
                 
                 /* get parent saved data */
@@ -938,7 +938,7 @@ class MJTC_fieldorderingModel {
         $table = "tickets";
         $MJTC_query = ' SELECT
                     ( SELECT COUNT(id) FROM `' . majesticsupport::$_db->prefix . 'mjtc_support_'.$table.'` WHERE
-                        params LIKE \'%"' . sanitize_text_field($MJTC_fieldname) . '":%\'
+                        params LIKE \'%"' . MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_fieldname) . '":%\'
                     )
                     AS total';
         $total = majesticsupport::$_db->get_var($MJTC_query);

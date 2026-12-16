@@ -1014,7 +1014,7 @@ class MJTC_thirdpartyimportModel {
 
         // Match department by name (case-insensitive)
         $MJTC_query = "
-            SELECT id FROM `" . majesticsupport::$_db->prefix . "mjtc_support_departments` WHERE LOWER(departmentname) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(sanitize_text_field($MJTC_category_name)))."'";
+            SELECT id FROM `" . majesticsupport::$_db->prefix . "mjtc_support_departments` WHERE LOWER(departmentname) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_category_name)))."'";
         $ms_department_id = majesticsupport::$_db->get_var($MJTC_query);
 
         return $ms_department_id ? (int)$ms_department_id : null;
@@ -1056,7 +1056,7 @@ class MJTC_thirdpartyimportModel {
         // Find corresponding priority in destination table
         $MJTC_query = "
             SELECT id FROM `" . majesticsupport::$_db->prefix . "mjtc_support_priorities` 
-                WHERE LOWER(priority) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(sanitize_text_field($MJTC_priority_name)))."'";
+                WHERE LOWER(priority) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_priority_name)))."'";
             $ms_priority_id = majesticsupport::$_db->get_var($MJTC_query);
 
         return $ms_priority_id ? (int)$ms_priority_id : null;
@@ -1073,7 +1073,7 @@ class MJTC_thirdpartyimportModel {
             // Prepare and execute safe SQL query
             $MJTC_query = "SELECT id
                 FROM `" . majesticsupport::$_db->prefix . "mjtc_support_acl_roles` 
-                WHERE LOWER(name) = '" . MJTC_majesticsupportphplib::MJTC_strtolower(sanitize_text_field($MJTC_role_label)) . "'";
+                WHERE LOWER(name) = '" . MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_role_label)) . "'";
             $ms_roleid = majesticsupport::$_db->get_var($MJTC_query);
 
             return $ms_roleid ? (int)$ms_roleid : null;
@@ -1680,7 +1680,7 @@ class MJTC_thirdpartyimportModel {
                 continue;
             }
             $MJTC_query = "SELECT count(id)
-                    FROM `" . majesticsupport::$_db->prefix . "mjtc_support_acl_roles` WHERE name ='".sanitize_text_field($MJTC_role['label'])."'";
+                    FROM `" . majesticsupport::$_db->prefix . "mjtc_support_acl_roles` WHERE name ='".MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_role['label'])."'";
             $MJTC_agent_role = majesticsupport::$_db->get_var($MJTC_query);
 
             if($MJTC_agent_role == 0){
@@ -1758,7 +1758,7 @@ class MJTC_thirdpartyimportModel {
             $MJTC_check_query = "
                 SELECT department.*
                 FROM `" . majesticsupport::$_db->prefix . "mjtc_support_departments` AS department
-                WHERE LOWER(department.departmentname) = '".sanitize_text_field($MJTC_name)."'
+                WHERE LOWER(department.departmentname) = '".MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_name)."'
             ";
             $MJTC_existing = majesticsupport::$_db->get_row($MJTC_check_query);
 
@@ -1831,7 +1831,7 @@ class MJTC_thirdpartyimportModel {
             $MJTC_check_query = "
                 SELECT priority.*
                 FROM `" . majesticsupport::$_db->prefix . "mjtc_support_priorities` AS priority
-                WHERE LOWER(priority.priority) = '" . sanitize_text_field($MJTC_name) . "'
+                WHERE LOWER(priority.priority) = '" . MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_name) . "'
                 LIMIT 1
             ";
             $ms_priority = majesticsupport::$_db->get_row($MJTC_check_query);
@@ -1904,7 +1904,7 @@ class MJTC_thirdpartyimportModel {
             $MJTC_check_query = "
                 SELECT premade.*
                 FROM `" . majesticsupport::$_db->prefix . "mjtc_support_department_message_premade` AS premade
-                WHERE LOWER(premade.title) = '" . sanitize_text_field($title) . "'
+                WHERE LOWER(premade.title) = '" . MJTC_majesticsupportphplib::MJTC_sql_string($title) . "'
                 LIMIT 1
             ";
             $ms_canned_reply = majesticsupport::$_db->get_row($MJTC_check_query);
@@ -1926,7 +1926,7 @@ class MJTC_thirdpartyimportModel {
                         $MJTC_department_query = "
                             SELECT department.id
                             FROM `" . majesticsupport::$_db->prefix . "mjtc_support_departments` AS department
-                            WHERE LOWER(department.departmentname) = '" . MJTC_majesticsupportphplib::MJTC_strtolower(sanitize_text_field($MJTC_category->name)) . "'
+                            WHERE LOWER(department.departmentname) = '" . MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_category->name)) . "'
                             LIMIT 1
                         ";
                         $MJTC_department = majesticsupport::$_db->get_row($MJTC_department_query);
@@ -2562,7 +2562,7 @@ class MJTC_thirdpartyimportModel {
             $MJTC_check_query = "
                 SELECT department.*
                 FROM `" . majesticsupport::$_db->prefix . "mjtc_support_departments` AS department
-                WHERE LOWER(department.departmentname) = '". sanitize_text_field($MJTC_name) ."'";
+                WHERE LOWER(department.departmentname) = '". MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_name) ."'";
             $MJTC_existing = majesticsupport::$_db->get_row($MJTC_check_query);
 
             if (!$MJTC_existing) { // not exists
@@ -2644,7 +2644,7 @@ class MJTC_thirdpartyimportModel {
             $MJTC_check_query = "
                 SELECT priority.*
                 FROM `" . majesticsupport::$_db->prefix . "mjtc_support_priorities` AS priority
-                WHERE LOWER(priority.priority) = '" . sanitize_text_field($MJTC_name) . "'
+                WHERE LOWER(priority.priority) = '" . MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_name) . "'
                 LIMIT 1
             ";
             $ms_priority = majesticsupport::$_db->get_row($MJTC_check_query);
@@ -2823,7 +2823,7 @@ class MJTC_thirdpartyimportModel {
             $MJTC_check_query = "
                 SELECT premade.*
                 FROM `" . majesticsupport::$_db->prefix . "mjtc_support_department_message_premade` AS premade
-                WHERE LOWER(premade.title) = '" . sanitize_text_field($title) . "'
+                WHERE LOWER(premade.title) = '" . MJTC_majesticsupportphplib::MJTC_sql_string($title) . "'
                 LIMIT 1
             ";
             $ms_canned_reply = majesticsupport::$_db->get_row($MJTC_check_query);
@@ -2901,7 +2901,7 @@ class MJTC_thirdpartyimportModel {
             $MJTC_check_query = "
                 SELECT product.*
                 FROM `" . majesticsupport::$_db->prefix . "mjtc_support_products` AS product
-                WHERE LOWER(product.product) = '".sanitize_text_field($MJTC_name) ."'
+                WHERE LOWER(product.product) = '".MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_name) ."'
                 LIMIT 1
             ";
             $ms_product = majesticsupport::$_db->get_row($MJTC_check_query);
@@ -3683,7 +3683,7 @@ class MJTC_thirdpartyimportModel {
         
         $MJTC_query = "
             SELECT id FROM `" . majesticsupport::$_db->prefix . "mjtc_support_departments`
-                WHERE LOWER(departmentname) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(sanitize_text_field($MJTC_name)))."'";
+                WHERE LOWER(departmentname) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_name)))."'";
         $ms_department_id = majesticsupport::$_db->get_var($MJTC_query);
         
         return $ms_department_id ? (int)$ms_department_id : null;
@@ -3704,7 +3704,7 @@ class MJTC_thirdpartyimportModel {
         $MJTC_name = $MJTC_priority_term[0]->name;
         $MJTC_query = "
             SELECT id FROM `" . majesticsupport::$_db->prefix . "mjtc_support_priorities`
-                WHERE LOWER(priority) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(sanitize_text_field($MJTC_name)))."'";;
+                WHERE LOWER(priority) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_name)))."'";;
         $ms_priority_id = majesticsupport::$_db->get_var($MJTC_query);
         
         return $ms_priority_id ? (int)$ms_priority_id : null;
@@ -3762,7 +3762,7 @@ class MJTC_thirdpartyimportModel {
         $MJTC_name = $MJTC_product_term[0]->name;
         $MJTC_query = "
             SELECT id FROM `" . majesticsupport::$_db->prefix . "mjtc_support_products`
-                WHERE LOWER(product) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(sanitize_text_field($MJTC_name)))."'";
+                WHERE LOWER(product) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_name)))."'";
         $ms_product_id = majesticsupport::$_db->get_var($MJTC_query);
         
         return $ms_product_id ? (int)$ms_product_id : null;
@@ -3869,7 +3869,7 @@ class MJTC_thirdpartyimportModel {
     private function getFaqCategoryIdByAwesomeSupport($MJTC_name){
         $MJTC_query = "
             SELECT id FROM `" . majesticsupport::$_db->prefix . "mjtc_support_categories`
-                WHERE LOWER(name) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(sanitize_text_field($MJTC_name)))."'";
+                WHERE LOWER(name) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_name)))."'";
         $ms_category_id = majesticsupport::$_db->get_var($MJTC_query);
         if (empty($ms_category_id)) {
 
@@ -4414,7 +4414,7 @@ class MJTC_thirdpartyimportModel {
         
         $MJTC_query = "
             SELECT userfieldtype FROM `" . majesticsupport::$_db->prefix . "mjtc_support_fieldsordering`
-                WHERE LOWER(field) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(sanitize_text_field($MJTC_field)))."'";
+                WHERE LOWER(field) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_field)))."'";
         $MJTC_userfieldtype = majesticsupport::$_db->get_var($MJTC_query);
         
         return $MJTC_userfieldtype ? $MJTC_userfieldtype : null;
@@ -4424,7 +4424,7 @@ class MJTC_thirdpartyimportModel {
         
         $MJTC_query = "
             SELECT field FROM `" . majesticsupport::$_db->prefix . "mjtc_support_fieldsordering`
-                WHERE LOWER(fieldtitle) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(sanitize_text_field($MJTC_fieldtitle)))."'";
+                WHERE LOWER(fieldtitle) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_fieldtitle)))."'";
         $ms_field_id = majesticsupport::$_db->get_var($MJTC_query);
         
         return $ms_field_id ? $ms_field_id : null;
@@ -4928,7 +4928,7 @@ class MJTC_thirdpartyimportModel {
         $MJTC_name = $MJTC_product_name;
         $MJTC_query = "
             SELECT id FROM `" . majesticsupport::$_db->prefix . "mjtc_support_products`
-                WHERE LOWER(product) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(sanitize_text_field($MJTC_name)))."'";;
+                WHERE LOWER(product) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_name)))."'";;
         $ms_product_id = majesticsupport::$_db->get_var($MJTC_query);
         
         return $ms_product_id ? (int)$ms_product_id : null;
@@ -4939,7 +4939,7 @@ class MJTC_thirdpartyimportModel {
         // Find corresponding priority in destination table
         $MJTC_query = "
             SELECT id FROM `" . majesticsupport::$_db->prefix . "mjtc_support_priorities` 
-                WHERE LOWER(priority) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(sanitize_text_field($MJTC_prioritName)))."'";
+                WHERE LOWER(priority) = '".MJTC_majesticsupportphplib::MJTC_strtolower(MJTC_majesticsupportphplib::MJTC_trim(MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_prioritName)))."'";
         $ms_priority_id = majesticsupport::$_db->get_var($MJTC_query);
 
         return $ms_priority_id ? (int)$ms_priority_id : null;
@@ -4965,7 +4965,7 @@ class MJTC_thirdpartyimportModel {
             }else{
                 $MJTC_query = "SELECT user.ID
                     FROM `" . majesticsupport::$_db->prefix . "users` AS user
-                    WHERE user.user_email = '".sanitize_text_field($MJTC_customer->email)."'";
+                    WHERE user.user_email = '".MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_customer->email)."'";
                 $MJTC_user = majesticsupport::$_db->get_row($MJTC_query);
                 if($MJTC_user) $MJTC_wpuid = intval($MJTC_user->ID);
             }
@@ -5246,7 +5246,7 @@ class MJTC_thirdpartyimportModel {
             $MJTC_check_query = "
                 SELECT product.*
                 FROM `" . majesticsupport::$_db->prefix . "mjtc_support_products` AS product
-                WHERE LOWER(product.product) = '".sanitize_text_field($MJTC_name) ."'
+                WHERE LOWER(product.product) = '".MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_name) ."'
                 LIMIT 1
             ";
             $ms_product = majesticsupport::$_db->get_row($MJTC_check_query);
@@ -5312,7 +5312,7 @@ class MJTC_thirdpartyimportModel {
             $MJTC_check_query = "
                 SELECT priority.*
                 FROM `" . majesticsupport::$_db->prefix . "mjtc_support_priorities` AS priority
-                WHERE LOWER(priority.priority) = '" . sanitize_text_field($MJTC_name) . "'
+                WHERE LOWER(priority.priority) = '" . MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_name) . "'
                 LIMIT 1
             ";
             $ms_priority = majesticsupport::$_db->get_row($MJTC_check_query);
@@ -5390,7 +5390,7 @@ class MJTC_thirdpartyimportModel {
             $MJTC_check_query = "
                 SELECT premade.*
                 FROM `" . majesticsupport::$_db->prefix . "mjtc_support_department_message_premade` AS premade
-                WHERE LOWER(premade.title) = '" . sanitize_text_field($title) . "'
+                WHERE LOWER(premade.title) = '" . MJTC_majesticsupportphplib::MJTC_sql_string($title) . "'
                 LIMIT 1
             ";
             $ms_canned_reply = majesticsupport::$_db->get_row($MJTC_check_query);

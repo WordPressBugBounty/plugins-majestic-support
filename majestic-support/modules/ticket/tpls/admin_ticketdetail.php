@@ -1055,9 +1055,20 @@ $majesticsupport_js ="
         jQuery('a.smooth-scroll').on('click', function(e) {
             e.preventDefault();
             var anchor = jQuery(this);
-            jQuery('html, body').stop().animate({
-                scrollTop: jQuery(anchor.attr('href')).offset().top - 10
-            }, 1000);
+            // Resolve the scroll target as a pure in-page fragment only. Passing
+            // anchor.attr('href') straight into jQuery() let a crafted href such
+            // as an entity-encoded <img onerror=...> (which survives wp_kses_post
+            // inside a visitor message) be parsed as HTML and run script in the
+            // staff session. getElementById never parses HTML, so it is inert.
+            var mjtcHref = anchor.attr('href');
+            if (typeof mjtcHref === 'string' && mjtcHref.charAt(0) === '#' && mjtcHref.length > 1) {
+                var mjtcTarget = document.getElementById(mjtcHref.substring(1));
+                if (mjtcTarget) {
+                    jQuery('html, body').stop().animate({
+                        scrollTop: jQuery(mjtcTarget).offset().top - 10
+                    }, 1000);
+                }
+            }
         });
     })
     jQuery('span.mjtc-support-thread-read-status-wrp').hover(

@@ -87,6 +87,20 @@ class MJTC_formhandler {
             return false;
         }
 
+        // Authorise BEFORE the controller file is included. Each controller file
+        // ends with `new MJTC_<module>Controller()`, whose constructor runs
+        // handleRequest() and renders the module's (admin) view, so the view is
+        // produced at include time. Checking permission only afterwards let an
+        // unauthenticated request print an admin view before the 403 fired. The
+        // authorisation rule itself is unchanged; only its position moved up.
+        if (!$this->MJTC_mayDispatch($MJTC_module, $MJTC_task)) {
+            wp_die(
+                esc_html__('You are not allowed to access this resource.', 'majestic-support'),
+                esc_html__('Access Denied', 'majestic-support'),
+                array('response' => 403)
+            );
+        }
+
         MJTC_includer::MJTC_include_file($MJTC_module);
         $MJTC_class = 'MJTC_' . $MJTC_module . 'Controller';
 
@@ -99,14 +113,6 @@ class MJTC_formhandler {
             return false;
         }
 
-        if (!$this->MJTC_mayDispatch($MJTC_module, $MJTC_task)) {
-            wp_die(
-                esc_html__('You are not allowed to access this resource.', 'majestic-support'),
-                esc_html__('Access Denied', 'majestic-support'),
-                array('response' => 403)
-            );
-        }
-
         call_user_func(array($MJTC_obj, $MJTC_task));
         return true;
     }
@@ -115,7 +121,12 @@ class MJTC_formhandler {
      * Handle POST form requests.
      */
     function MJTC_checkFormRequest() {
-        $MJTC_formrequest = MJTC_request::MJTC_getVar('form_request', 'post');
+        // Compare the raw, unslashed value exactly. MJTC_getVar() runs the value
+        // through sanitize_text_field(), which trims whitespace, so a value such
+        // as "majesticsupport " (trailing space) would otherwise be treated as a
+        // task here while the controllers' canaddfile() compares the raw value
+        // and fails to suppress their view - the mismatch that leaked admin views.
+        $MJTC_formrequest = isset($_POST['form_request']) ? wp_unslash($_POST['form_request']) : '';
         if ($MJTC_formrequest !== 'majesticsupport') {
             return;
         }
@@ -134,7 +145,9 @@ class MJTC_formhandler {
      * Handle GET task requests.
      */
     function MJTC_checkDeleteRequest() {
-        $majesticsupport_action = MJTC_request::MJTC_getVar('action', 'get');
+        // Compare the raw, unslashed value exactly (see MJTC_checkFormRequest):
+        // "mstask " with a trailing space must not count as a task request.
+        $majesticsupport_action = isset($_GET['action']) ? wp_unslash($_GET['action']) : '';
         if ('mstask' !== $majesticsupport_action) {
             return;
         }

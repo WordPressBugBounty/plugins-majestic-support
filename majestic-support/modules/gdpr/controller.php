@@ -91,6 +91,9 @@ class MJTC_gdprController {
     }
 
     static function deletegdpr() {
+        if (!current_user_can('manage_options')) { //only admin may delete a GDPR field definition
+            return false;
+        }
         $MJTC_id = MJTC_request::MJTC_getVar('gdprid');
         $MJTC_nonce = MJTC_request::MJTC_getVar('_wpnonce');
         if (! wp_verify_nonce( $MJTC_nonce, 'delete-gdpr-'.$MJTC_id) ) {
@@ -150,6 +153,9 @@ class MJTC_gdprController {
     }
 
     static function deleteuserdata() {
+        if (!current_user_can('manage_options')) { //destructive: only admin may delete a user's data
+            return false;
+        }
         $MJTC_uid  = MJTC_request::MJTC_getVar('majesticsupportid');
         $MJTC_nonce = MJTC_request::MJTC_getVar('_wpnonce');
 
@@ -163,6 +169,9 @@ class MJTC_gdprController {
     }
 
     static function eraseidentifyinguserdata() {
+        if (!current_user_can('manage_options')) { //destructive: only admin may anonymize a user's data
+            return false;
+        }
         $MJTC_uid  = MJTC_request::MJTC_getVar('majesticsupportid');
         $MJTC_nonce = MJTC_request::MJTC_getVar('_wpnonce');
         if (! wp_verify_nonce( $MJTC_nonce, 'erase-userdata-'.$MJTC_uid) ) {

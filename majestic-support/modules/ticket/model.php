@@ -2818,7 +2818,7 @@ class MJTC_ticketModel {
                 $MJTC_result = majesticsupport::$_db->get_var('SELECT COUNT(id) FROM `' . majesticsupport::$_db->prefix . 'mjtc_support_tickets` WHERE id = ' . absint($MJTC_id) . ' AND status = 5');
                 break;
             case 'banemail':
-                $MJTC_result = majesticsupport::$_db->get_var('SELECT COUNT(id) FROM `' . majesticsupport::$_db->prefix . 'mjtc_support_email_banlist` WHERE email = "' . sanitize_text_field($MJTC_array['email']) . '"');
+                $MJTC_result = majesticsupport::$_db->get_var('SELECT COUNT(id) FROM `' . majesticsupport::$_db->prefix . 'mjtc_support_email_banlist` WHERE email = "' . MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_array['email']) . '"');
                 break;
         }
         if ($MJTC_result > 0) {
