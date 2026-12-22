@@ -112,6 +112,13 @@ class MJTC_table {
     function store() {
         // Whatever filled $this->columns, only real column names reach wpdb.
         $this->columns = $this->MJTC_safeColumns();
+        // As WordPress does for posts: on a table that cannot hold emoji, wpdb
+        // would refuse the whole record and the ticket or reply would be lost.
+        foreach ($this->columns as $MJTC_k => $MJTC_v) {
+            if (is_string($MJTC_v) && preg_match('/[\xF0-\xF4]/', $MJTC_v) && in_array(majesticsupport::$_db->get_col_charset($this->tablename, $MJTC_k), array('utf8', 'utf8mb3'), true)) {
+                $this->columns[$MJTC_k] = wp_encode_emoji($MJTC_v);
+            }
+        }
         if ($this->isnew == true) { // new record store
             majesticsupport::$_db->insert($this->tablename, $this->columns);
             if (majesticsupport::$_db->last_error == null) {

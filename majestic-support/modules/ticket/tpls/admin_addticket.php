@@ -2,8 +2,8 @@
     if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
 
     wp_enqueue_script('jquery-ui-datepicker');
-    wp_enqueue_script('majesticsupport-file_validate.js', MJTC_PLUGIN_URL . 'includes/js/file_validate.js', array(), '1.0.0', true);
-    wp_enqueue_style('majesticsupport-jquery-ui-css', MJTC_PLUGIN_URL . 'includes/css/jquery-ui-smoothness.css', array(), '1.0.0');
+    wp_enqueue_script('majesticsupport-file_validate.js', MJTC_PLUGIN_URL . 'includes/js/file_validate.js', array(), majesticsupport::$_currentversion, true);
+    wp_enqueue_style('majesticsupport-jquery-ui-css', MJTC_PLUGIN_URL . 'includes/css/jquery-ui-smoothness.css', array(), majesticsupport::$_currentversion);
 ?>
 <?php MJTC_message::MJTC_getMessage(); ?>
 <?php $MJTC_formdata = MJTC_formfield::MJTC_getFormData(); ?>

@@ -17,7 +17,7 @@ class MJTC_wphdnotification {
         global $wpdb;
         $MJTC_data = array();
         $MJTC_update = false;
-        if(isset($_COOKIE['_wpms_session_']) && isset(majesticsupport::$_mjtcsession->sessionid)){
+        if(!empty(majesticsupport::$_mjtcsession->sessionid) && majesticsupport::$_mjtcsession->MJTC_start()){
             if($MJTC_sessiondatafor == 'notification'){
                 $MJTC_data = $this->MJTC_getNotificationDatabySessionId($MJTC_sessiondatafor);
                 if(empty($MJTC_data)){
@@ -72,7 +72,7 @@ class MJTC_wphdnotification {
             if(!$MJTC_update){
                 $wpdb->insert( "{$wpdb->prefix}mjtc_support_mjtcsessiondata", array("usersessionid" => majesticsupport::$_mjtcsession->sessionid, "sessionmsg" => $MJTC_sessionmsg, "sessionexpire" => majesticsupport::$_mjtcsession->sessionexpire, "sessionfor" => $MJTC_sessiondatafor) );
             }else{
-                $wpdb->update( "{$wpdb->prefix}mjtc_support_mjtcsessiondata", array("sessionmsg" => $MJTC_sessionmsg), array("usersessionid" => majesticsupport::$_mjtcsession->sessionid , 'sessionfor' => $MJTC_sessiondatafor) );
+                $wpdb->update( "{$wpdb->prefix}mjtc_support_mjtcsessiondata", array("sessionmsg" => $MJTC_sessionmsg, "sessionexpire" => majesticsupport::$_mjtcsession->sessionexpire), array("usersessionid" => majesticsupport::$_mjtcsession->sessionid , 'sessionfor' => $MJTC_sessiondatafor) );
             }
         }
         return false;

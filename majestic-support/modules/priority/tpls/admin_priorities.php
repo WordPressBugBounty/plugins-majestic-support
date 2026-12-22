@@ -19,7 +19,7 @@ $majesticsupport_js ="
 ";
 wp_add_inline_script('majestic-support-cmain-js',$majesticsupport_js);
 wp_enqueue_script('jquery-ui-sortable');
-wp_enqueue_style('majesticsupport-jquery-ui-css', MJTC_PLUGIN_URL . 'includes/css/jquery-ui-smoothness.css', array(), '1.0.0');
+wp_enqueue_style('majesticsupport-jquery-ui-css', MJTC_PLUGIN_URL . 'includes/css/jquery-ui-smoothness.css', array(), majesticsupport::$_currentversion);
 MJTC_message::MJTC_getMessage(); ?>
 <div id="msadmin-wrapper">
     <div id="msadmin-leftmenu">

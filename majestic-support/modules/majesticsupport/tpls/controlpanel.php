@@ -1,11 +1,11 @@
 <?php
 if(!defined('ABSPATH'))
     die('Restricted Access');
-wp_enqueue_script('majesticsupport-notify-app', MJTC_PLUGIN_URL . 'includes/js/firebase-app.js', array(), '1.0.0', true);
-wp_enqueue_script('majesticsupport-notify-message', MJTC_PLUGIN_URL . 'includes/js/firebase-messaging.js', array(), '1.0.0', true);
-wp_enqueue_script('majesticsupport-google-charts', MJTC_PLUGIN_URL . 'includes/js/google-charts.js', array(), '1.0.0', true);
+wp_enqueue_script('majesticsupport-notify-app', MJTC_PLUGIN_URL . 'includes/js/firebase-app.js', array(), majesticsupport::$_currentversion, true);
+wp_enqueue_script('majesticsupport-notify-message', MJTC_PLUGIN_URL . 'includes/js/firebase-messaging.js', array(), majesticsupport::$_currentversion, true);
+wp_enqueue_script('majesticsupport-google-charts', MJTC_PLUGIN_URL . 'includes/js/google-charts.js', array(), majesticsupport::$_currentversion, true);
 do_action('MJTC_ticket-notify-generate-token');
-wp_enqueue_style('majesticsupport-status-graph', MJTC_PLUGIN_URL . 'includes/css/status_graph.css', array(), '1.0.0');
+wp_enqueue_style('majesticsupport-status-graph', MJTC_PLUGIN_URL . 'includes/css/status_graph.css', array(), majesticsupport::$_currentversion);
 
 if(isset(majesticsupport::$_data['stack_chart_horizontal'])){
     $majesticsupport_js ="
@@ -38,7 +38,7 @@ if(isset(majesticsupport::$_data['stack_chart_horizontal'])){
         chart.draw(view, options);
     }";
     //custom handle use because of this add script after chart library include
-    wp_register_script( 'majesticsupport-inlinescript-handle', array(), '1.0.0',array(),'1.0.0',true);
+    wp_register_script( 'majesticsupport-inlinescript-handle', array(), majesticsupport::$_currentversion,array(),'1.0.0',true);
     wp_enqueue_script( 'majesticsupport-inlinescript-handle' );
 
     wp_add_inline_script('majesticsupport-inlinescript-handle',$majesticsupport_js);

@@ -90,9 +90,13 @@ class MJTC_access {
         );
     }
 
-    /* Reply columns a non-worker must never set when posting a reply. */
+    /* Reply columns a non-worker must never set when posting a reply.
+     * `id` and `uid` are included so a customer cannot over-post the primary key
+     * (which would turn the create into an UPDATE of any reply row) or forge the
+     * owner column — storeReplies() also forces id empty and binds uid from the
+     * session, this is the defence-in-depth list. */
     static function MJTC_privilegedReplyFields() {
-        return array('rating', 'aireplymode', 'viewed_by', 'viewed_on');
+        return array('id', 'uid', 'rating', 'aireplymode', 'viewed_by', 'viewed_on');
     }
 
     /* Administrators always; add-on staff only when the add-on grants $MJTC_task. */

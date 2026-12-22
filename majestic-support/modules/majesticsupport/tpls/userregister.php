@@ -2,7 +2,7 @@
 if (!defined('ABSPATH'))
     die('Restricted Access');
 if (MJTC_includer::MJTC_getObjectClass('user')->MJTC_isguest() && majesticsupport::$_config['show_captcha_on_visitor_from_ticket'] == 1 && majesticsupport::$_config['captcha_selection'] == 1) {
-    wp_enqueue_script( 'majesticsupport-recaptcha', 'https://www.google.com/recaptcha/api.js', array(), '1.0.0', true );
+    wp_enqueue_script( 'majesticsupport-recaptcha', 'https://www.google.com/recaptcha/api.js', array(), majesticsupport::$_currentversion, true );
 }
 $majesticsupport_js ="
     jQuery(document).ready(function ($) {
@@ -152,7 +152,7 @@ if (majesticsupport::$_config['offline'] == 2) {
     }
 }
 if(isset($MJTC_google_recaptcha) && $MJTC_google_recaptcha){
-    wp_enqueue_script( 'majesticsupport-recaptcha', 'https://www.google.com/recaptcha/api.js', array(), '1.0.0', true );
+    wp_enqueue_script( 'majesticsupport-recaptcha', 'https://www.google.com/recaptcha/api.js', array(), majesticsupport::$_currentversion, true );
 }
 ?>
         </div>

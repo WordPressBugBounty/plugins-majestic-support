@@ -78,7 +78,7 @@ function MJTC_add_new_member()
         }
         if (majesticsupport::$_config['captcha_on_registration'] == 1) {
             if (majesticsupport::$_config['captcha_selection'] == 1) { // Google recaptcha
-                $MJTC_gresponse = majesticsupport::MJTC_sanitizeData($_POST['MJTC_g-recaptcha-response']);// MJTC_sanitizeData() function uses wordpress santize functions
+                $MJTC_gresponse = isset($_POST['g-recaptcha-response']) ? sanitize_text_field(wp_unslash($_POST['g-recaptcha-response'])) : '';// MJTC_sanitizeData() function uses wordpress santize functions
                 $MJTC_resp = MJTC_googleRecaptchaHTTPPost(majesticsupport::$_config['recaptcha_privatekey'], $MJTC_gresponse);
                 if (!$MJTC_resp) {
                     MJTC_errors()->add('invalid_captcha', esc_html(__('Invalid captcha', 'majestic-support')));
@@ -314,7 +314,8 @@ function MJTC_update_user_profile($MJTC_user_id)
 }
 
 add_action('edit_user_profile_update', 'MJTC_update_user_profile');
-add_action('user_register', 'MJTC_update_user_profile'); // creating a new user
+// Not on user_register: that request carries no profile nonce, so the check above
+// ended it with "The link you followed has expired" for every user added.
 
 // Language Related Hooks
 

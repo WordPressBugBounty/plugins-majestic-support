@@ -19,13 +19,15 @@ class MJTC_replyModel {
         if (!in_array($MJTC_ordering, ['ASC', 'DESC'])) {
             $MJTC_ordering = 'ASC'; // default fallback
         }
+        // An AI draft is the team's working note until somebody sends it.
+        $MJTC_drafts = MJTC_access::MJTC_isWorker() ? '' : ' AND COALESCE(replies.is_ai_draft, 0) = 0';
         $MJTC_query = "SELECT replies.*,replies.id AS replyid,user.user_email AS useremail,viewer.display_name AS viewername,tickets.id,tickets.uid AS ticketsuid ".majesticsupport::$_addon_query['select']."
                     FROM `" . majesticsupport::$_db->prefix . "mjtc_support_replies` AS replies
                     JOIN `" . majesticsupport::$_db->prefix . "mjtc_support_tickets` AS tickets ON  replies.ticketid = tickets.id
                     LEFT JOIN `" . majesticsupport::$_db->prefix . "mjtc_support_users` AS user ON  replies.uid = user.id
                     LEFT JOIN `" . majesticsupport::$_db->prefix . "mjtc_support_users` AS viewer ON  replies.viewed_by = viewer.id
                     ".majesticsupport::$_addon_query['join']."
-                    WHERE tickets.id = " . absint($MJTC_id) . " ORDER BY replies.id " . $MJTC_ordering;
+                    WHERE tickets.id = " . absint($MJTC_id) . $MJTC_drafts . " ORDER BY replies.id " . $MJTC_ordering;
         majesticsupport::$_data[4] = majesticsupport::$_db->get_results($MJTC_query);
         do_action('MJTC_reset_addon_query');
         if (majesticsupport::$_db->last_error != null) {
@@ -179,7 +181,14 @@ class MJTC_replyModel {
             if($MJTC_data['ticketviaemail'] == 1)
                 $MJTC_currentUserName = $MJTC_data['name'];
         }
-        $MJTC_data['id'] = isset($MJTC_data['id']) ? $MJTC_data['id'] : '';
+        // A reply save is always a create. Never let a posted primary key turn
+        // this into an UPDATE of another reply row (which let a customer overwrite
+        // and relocate any reply), and bind the owner from the session rather than
+        // the request so uid cannot be forged. Guests keep the flow's own uid.
+        $MJTC_data['id'] = '';
+        if (!MJTC_includer::MJTC_getObjectClass('user')->MJTC_isguest()) {
+            $MJTC_data['uid'] = MJTC_includer::MJTC_getObjectClass('user')->MJTC_uid();
+        }
         $MJTC_data['status'] = isset($MJTC_data['status']) ? $MJTC_data['status'] : '';
         $MJTC_data['closeonreply'] = isset($MJTC_data['closeonreply']) ? $MJTC_data['closeonreply'] : '';
         $MJTC_data['ticketviaemail'] = isset($MJTC_data['ticketviaemail']) ? $MJTC_data['ticketviaemail'] : 0;
@@ -254,6 +263,8 @@ class MJTC_replyModel {
                         MJTC_includer::MJTC_getModel('timetracking')->storeTimeTaken($MJTC_data,$MJTC_replyid,1);// to store time for reply 1 is to identfy that current record is reply
                     }
 
+                }elseif($this->MJTC_repliesAsTeam($MJTC_data['ticketid'])){
+                    MJTC_includer::MJTC_getModel('ticket')->setStatus(4, $MJTC_data['ticketid']); // 4 -> waiting for customer reply
                 }else{
                     MJTC_includer::MJTC_getModel('ticket')->setStatus(2, $MJTC_data['ticketid']); // 2 -> waiting for admin/staff reply
                 }
@@ -336,7 +347,7 @@ class MJTC_replyModel {
             // End notification
         }else {
             MJTC_includer::MJTC_getModel('systemerror')->addSystemError(); // if there is an error add it to system errorrs
-            MJTC_message::MJTC_setMessage(esc_html(__('Reply posted', 'majestic-support')), 'error');
+            MJTC_message::MJTC_setMessage(esc_html(__('Your reply could not be saved. Nothing was sent.', 'majestic-support')), 'error');
             $MJTC_messagetype = esc_html(__('Error', 'majestic-support'));
             $MJTC_sendEmail = false;
         }
@@ -353,7 +364,7 @@ class MJTC_replyModel {
 
         // Send Emails
         if ($MJTC_sendEmail == true) {
-            if (is_admin()) {
+            if ($this->MJTC_repliesAsTeam($MJTC_ticketid)) {
                 MJTC_includer::MJTC_getModel('email')->sendMail(1, 4, $MJTC_ticketid); // Mailfor, Reply Ticket
             } else {
                 MJTC_includer::MJTC_getModel('email')->sendMail(1, 5, $MJTC_ticketid); // Mailfor, Reply Ticket
@@ -369,6 +380,21 @@ class MJTC_replyModel {
         return;
     }
 
+    /*
+     * Is the current person answering for the team? On the website an
+     * administrator is the team too, except on a ticket they opened themselves.
+     */
+    function MJTC_repliesAsTeam($MJTC_ticketid) {
+        if (is_admin()) {
+            return true;
+        }
+        if (!is_user_logged_in() || in_array('agent', majesticsupport::$_active_addons) || !MJTC_access::MJTC_isWorker()) {
+            return false;
+        }
+        $MJTC_owner = majesticsupport::$_db->get_var(majesticsupport::$_db->prepare("SELECT uid FROM `" . majesticsupport::$_db->prefix . "mjtc_support_tickets` WHERE id = %d", absint($MJTC_ticketid)));
+        return (int) $MJTC_owner !== (int) MJTC_includer::MJTC_getObjectClass('user')->MJTC_uid();
+    }
+
     function checkIsReplyDuplicate($MJTC_data){
         if(empty($MJTC_data)) return false;
         
@@ -377,9 +403,21 @@ class MJTC_replyModel {
         if (isset($MJTC_data['ticketviaemail']) && $MJTC_data['ticketviaemail'] == 1) {
             $MJTC_inquery .= " AND ticketviaemail = 1";
         }
-        $MJTC_query = majesticsupport::$_db->prepare("SELECT created FROM `" . majesticsupport::$_db->prefix . "mjtc_support_replies` WHERE ticketid = %d AND uid = %d ORDER BY created DESC LIMIT 1", absint($MJTC_data['ticketid']), absint($MJTC_data['uid']));
-        $MJTC_query .= $MJTC_inquery;
-        $MJTC_datetime = majesticsupport::$_db->get_var($MJTC_query);
+        $MJTC_query = majesticsupport::$_db->prepare("SELECT created, message FROM `" . majesticsupport::$_db->prefix . "mjtc_support_replies` WHERE ticketid = %d AND uid = %d AND COALESCE(is_ai_draft, 0) = 0" . $MJTC_inquery . " ORDER BY created DESC LIMIT 1", absint($MJTC_data['ticketid']), absint($MJTC_data['uid']));
+        $MJTC_last = majesticsupport::$_db->get_row($MJTC_query);
+        $MJTC_datetime = $MJTC_last ? $MJTC_last->created : '';
+        // A quick second message ("sorry, forgot to say...") is a new reply. Only the
+        // same words sent twice, as a double click does, are a duplicate.
+        if ($MJTC_last && isset($_POST['mjsupport_message']) && is_string($_POST['mjsupport_message'])) {
+            $MJTC_plain = static function ($MJTC_text) {
+                return preg_replace('/\s+/', '', html_entity_decode(wp_strip_all_tags((string) $MJTC_text), ENT_QUOTES, 'UTF-8'));
+            };
+            // "Starts with", because a signature may have been added to the saved one.
+            $MJTC_new = $MJTC_plain(wp_unslash($_POST['mjsupport_message']));
+            if ($MJTC_new === '' || strpos($MJTC_plain($MJTC_last->message), $MJTC_new) !== 0) {
+                return true;
+            }
+        }
         if($MJTC_datetime){
             $MJTC_diff = MJTC_majesticsupportphplib::MJTC_strtotime($MJTC_curdate) - MJTC_majesticsupportphplib::MJTC_strtotime($MJTC_datetime);
             if($MJTC_diff <= 7){
@@ -392,7 +430,7 @@ class MJTC_replyModel {
     function getLastReply($MJTC_ticketid) {
         if (!is_numeric($MJTC_ticketid))
             return false;
-        $MJTC_query = majesticsupport::$_db->prepare("SELECT created FROM `" . majesticsupport::$_db->prefix . "mjtc_support_replies` WHERE ticketid = %d ORDER BY created DESC", absint($MJTC_ticketid));
+        $MJTC_query = majesticsupport::$_db->prepare("SELECT created FROM `" . majesticsupport::$_db->prefix . "mjtc_support_replies` WHERE ticketid = %d AND COALESCE(is_ai_draft, 0) = 0 ORDER BY created DESC", absint($MJTC_ticketid));
         $MJTC_lastreply = majesticsupport::$_db->get_var($MJTC_query);
         if (majesticsupport::$_db->last_error != null) {
             MJTC_includer::MJTC_getModel('systemerror')->addSystemError(); // if there is an error add it to system errorrs
@@ -420,8 +458,11 @@ class MJTC_replyModel {
         }
         $MJTC_query = "SELECT reply.id AS replyid, reply.message AS message
                     FROM `" . majesticsupport::$_db->prefix . "mjtc_support_replies` AS reply
-                    WHERE reply.id =  " . absint($MJTC_replyid) ;
+                    WHERE reply.id =  " . absint($MJTC_replyid) . (MJTC_access::MJTC_isWorker() ? '' : ' AND COALESCE(reply.is_ai_draft, 0) = 0');
         $MJTC_lastreply = majesticsupport::$_db->get_row($MJTC_query);
+        if (empty($MJTC_lastreply)) {
+            return false;
+        }
         $MJTC_lastreply->message = MJTC_majesticsupportphplib::MJTC_htmlentities(($MJTC_lastreply->message));
 
         return wp_json_encode($MJTC_lastreply);
@@ -510,7 +551,7 @@ class MJTC_replyModel {
     function getTicketLastReplyById($MJTC_ticketid) {
         if (!is_numeric($MJTC_ticketid))
             return false;
-        $MJTC_query = majesticsupport::$_db->prepare("SELECT message FROM `" . majesticsupport::$_db->prefix . "mjtc_support_replies` WHERE ticketid = %d ORDER BY created DESC LIMIT 1", absint($MJTC_ticketid));
+        $MJTC_query = majesticsupport::$_db->prepare("SELECT message FROM `" . majesticsupport::$_db->prefix . "mjtc_support_replies` WHERE ticketid = %d AND COALESCE(is_ai_draft, 0) = 0 ORDER BY created DESC LIMIT 1", absint($MJTC_ticketid));
         $MJTC_lastreply = majesticsupport::$_db->get_var($MJTC_query);
         if (majesticsupport::$_db->last_error != null) {
             MJTC_includer::MJTC_getModel('systemerror')->addSystemError(); // if there is an error add it to system errorrs

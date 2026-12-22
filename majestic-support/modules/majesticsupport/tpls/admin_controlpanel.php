@@ -1,10 +1,10 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
-wp_enqueue_script('majesticsupport-notify-app', MJTC_PLUGIN_URL . 'includes/js/firebase-app.js', array(), '1.0.0', true);
-wp_enqueue_script('majesticsupport-notify-message', MJTC_PLUGIN_URL . 'includes/js/firebase-messaging.js', array(), '1.0.0', true);
-wp_enqueue_script('majesticsupport-google-charts', MJTC_PLUGIN_URL . 'includes/js/google-charts.js', array(), '1.0.0', true);
+wp_enqueue_script('majesticsupport-notify-app', MJTC_PLUGIN_URL . 'includes/js/firebase-app.js', array(), majesticsupport::$_currentversion, true);
+wp_enqueue_script('majesticsupport-notify-message', MJTC_PLUGIN_URL . 'includes/js/firebase-messaging.js', array(), majesticsupport::$_currentversion, true);
+wp_enqueue_script('majesticsupport-google-charts', MJTC_PLUGIN_URL . 'includes/js/google-charts.js', array(), majesticsupport::$_currentversion, true);
 
-wp_enqueue_style('majesticsupport-status-graph', MJTC_PLUGIN_URL . 'includes/css/status_graph.css', array(), '1.0.0');
+wp_enqueue_style('majesticsupport-status-graph', MJTC_PLUGIN_URL . 'includes/css/status_graph.css', array(), majesticsupport::$_currentversion);
 do_action('MJTC_ticket-notify-generate-token');
 MJTC_message::MJTC_getMessage();
 ?>
@@ -68,7 +68,7 @@ $majesticsupport_js ="
 
 ";
 //custom handle use because of this add script after chart library include
-wp_register_script( 'majesticsupport-inlinescript-handle', false, array(), '1.0.0', true );
+wp_register_script( 'majesticsupport-inlinescript-handle', false, array(), majesticsupport::$_currentversion, true );
 wp_enqueue_script( 'majesticsupport-inlinescript-handle' );
 
 wp_add_inline_script('majesticsupport-inlinescript-handle',$majesticsupport_js);

@@ -60,11 +60,10 @@ class MJTC_thirdpartyimportController {
     }
 
     function importPluginData() {
-        // $MJTC_id = MJTC_request::MJTC_getVar('id');
-        // $MJTC_nonce = MJTC_request::MJTC_getVar('_wpnonce');
-        // if (! wp_verify_nonce( $MJTC_nonce, 'save-status-'.$MJTC_id) ) {
-        //     die( 'Security check Failed' );
-        // }
+        $MJTC_nonce = MJTC_request::MJTC_getVar('_wpnonce');
+        if (! wp_verify_nonce( $MJTC_nonce, 'importPluginData') ) {
+            die( 'Security check Failed' );
+        }
         if (!current_user_can('manage_options')) { //only admin can change it.
             return false;
         }

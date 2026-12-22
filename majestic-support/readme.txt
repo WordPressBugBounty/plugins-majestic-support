@@ -4,15 +4,15 @@ Contributors: ahmadmj
 Donate link: https://majesticsupport.com
 Tags:  customer support, helpdesk, support desk, support plugin, ticket system
 Requires at least: 5.5
-Tested up to: 7.0
-Stable tag: 1.2.7
+Tested up to: 7.2
+Stable tag: 1.2.9
 Requires PHP: 7.4
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
 == Description ==
 
-Majestic Support for WordPress is a top-tier ticket system that can significantly enhance your customers' support experience. This plugin generates and manages support tickets online, offering innovative features such as email piping, unlimited agents, customizable reply responses, invoicing history, and file attachment options.
+Majestic Support for WordPress is a top-tier ticket system that can significantly enhance your customers' support experience. This plugin generates and manages support tickets online, offering innovative features such as custom fields, smart replies, customizable e-mails and file attachments. Agents, email piping and more are available as add-ons.
 
 👉 <a href="http://demo.majesticsupport.com/" target="_blank">View Demo</a> | <a href="https://www.youtube.com/channel/UCdEoePgwPrWaxJ__eA6vLIA" target="_blank">Watch Videos</a> | <a href="https://majesticsupport.com/support/" target="_blank">Support</a> | <a href="https://majesticsupport.com/" target="_blank">Plugin Homepage</a> 
 
@@ -30,13 +30,11 @@ Key features that make Majestic Support stand out from the rest include:
 * Ticket-specific smart reply answers that can be modified
 * Allows you to place support icons in a variety of places on your website.
 * Tickets can be made by administrators and agents on behalf of users
-* You can manage an unlimited number of agents in the base version
 * Users may request to have their data removed, and administrators may delete or anonymize it
 * The base version does not impose ticket limitations
 * Several attachments can be uploaded by a user, agent, or administrator while creating a ticket or replying to a ticket
-* Manage an unlimited number of tickets and create an unlimited number of agent profiles
+* Manage an unlimited number of tickets
 * Agent performance reports will provide you with valuable insights into the performance of your support system
-* 
 
 ==THE PLUGIN'S KEY FREE VERSION FEATURES THAT MAKE IT MAJESTIC:==
 
@@ -71,13 +69,12 @@ Make the web address unique according to your needs for identifying a particular
 
 - **Unlimited Tickets**: There are not any limits on tickets in the base version.
 
-- **Unlimited Agents**: The system support unlimited agents in the admin area in the base version.
 
 - **Support Icon**: This is very important to show the support icon on your site, Majestic Support offers a support icon for the front end with various position options.
 
 - **Create Ticket for Users**: Admin/agent can create a ticket on behalf of any user.
 
-- **GDPR**: Majestic Support is fully compatible with GDPR law and can be easily configured to show GDPR-related information.
+- **GDPR**: Tools that help you answer privacy requests: a consent field on your forms, and customer requests to erase or export their data.
 
 - **Erase Data Requests**: Users can ask to erase their data and the admin has the option to delete or anonymize their data.
 
@@ -249,7 +246,41 @@ If you activate certain features in this plugin, the user's personal data, inclu
 * google ajax ([Google](https://policies.google.com/?hl=en))
 * google fcm ([Google](https://policies.google.com/?hl=en))
 
+== External services ==
+
+The help desk works on its own. It contacts these services only in the cases described.
+
+* Zywrap (api.zywrap.com): only if you add a Zywrap API key to use the AI features. The ticket subject, message and replies needed for the answer are sent when an AI feature runs. Some AI features, such as ticket triage and follow-up drafts, can run without a click once a key is saved; you can turn each one off in the settings. Service: https://zywrap.com
+* Google reCAPTCHA (google.com): only if you choose it as the captcha. The visitor's answer and IP address are sent when a form is submitted. Privacy policy: https://policies.google.com/privacy
+* Google Charts (gstatic.com): loaded by the reports and dashboard pages to draw charts. Privacy policy: https://policies.google.com/privacy
+* Gravatar: shows profile pictures if avatars are enabled in WordPress. Privacy policy: https://automattic.com/privacy/
+* majesticsupport.com and its file server: checks add-on versions and licences and downloads translations. The site address and version numbers are sent. No ticket data is sent.
+
 == Changelog ==
+
+= 1.2.9 =
+* Fix: importing from Awesome Support or Fluent Support no longer deletes the tickets, replies, priorities and customers already in the help desk. If you run an older version, do not use those two importers before updating.
+* Security: starting an import now requires a valid security token.
+* Fix: customers are e-mailed when you reply. This was switched off on new installations; on existing sites a notice lets you turn it on.
+* Fix: tickets and replies that contain an emoji are saved.
+* Fix: the ticket link in guest e-mails works on PHP 8, including e-mails already sent.
+* Fix: the captcha accepts the right answer on a visitor's first page, and Google reCAPTCHA works.
+* Fix: customers can no longer see AI drafts that were not sent, and the team's e-mail addresses are not shown to them.
+* Fix: editing a ticket keeps its status, agent and due date; a quotation mark no longer clears the custom fields.
+* Fix: Close and Reopen on a ticket in the list act on that ticket, also when others are ticked.
+* Fix: adding a user in WordPress no longer ends with "The link you followed has expired".
+* Fix: pages of your site named, for example, "faq" or "downloads", and WooCommerce account pages, are no longer replaced by the help desk. Renamed help-desk addresses work.
+* Fix: the plugin no longer removes layout styles such as flex, gap and rounded corners from the rest of the site.
+* Fix: a quick second reply is saved instead of being dropped as a duplicate.
+* Improvement: tickets that wait for your team are listed first.
+* Improvement: database indexes make the ticket list much faster on large help desks.
+* Improvement: no cookie and no database write on pages that do not show the help desk.
+* Improvement: the default e-mails no longer promise a reply within 24 hours or link to our site.
+
+
+= 1.2.8 =
+* Security: closed an unauthenticated stored cross-site scripting (XSS) route through ticket attachments. A visitor could upload a file whose name ended in an allowed extension but whose contents were an HTML page, which some servers returned with no content type so the browser rendered it as a page on the site's own origin. Uploaded attachments are now rejected when their contents look like HTML, XML or script regardless of the file name; the attachment folders carry rules that force every stored file to be served as a plain download and never sniffed as a page; and the rarely used .3gp/.3g2 video types, which triggered the missing content type, are no longer allowed by default.
+* Security: closed a broken-access-control flaw where a logged-in customer could over-post a reply id to overwrite and relocate any other user's ticket reply, and forge the reply's owner. A reply save is now always treated as a new reply (never an update of an existing row), the owner is taken from the current session rather than the request, and both fields are added to the privileged-field filter so they can never be set by a non-staff user.
 
 = 1.2.7 =
 * Security: fixed an unauthenticated access-control flaw where the plugin's admin views (the ticket list, with customer names, e-mail addresses, tracking ids and message previews; and the Settings screen, with stored keys such as the reCAPTCHA secret and Mailchimp API key) could be printed to a logged-out visitor through a crafted request. The capability check now runs before any module controller is loaded, so no admin view is produced for a request that is not allowed; a trailing-space variant of the task markers that slipped past the old check is rejected; and no "admin_" screen is ever rendered for a visitor who is not a help-desk worker.

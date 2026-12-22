@@ -27,14 +27,14 @@ if (majesticsupport::$_config['offline'] == 2) {
         if (majesticsupport::$_data['permission_granted'] == true) {
         if (!empty(majesticsupport::$_data[0])) {
 
-        wp_enqueue_script('majesticsupport-file_validate.js', MJTC_PLUGIN_URL . 'includes/js/file_validate.js', array(), '1.0.0', true);
+        wp_enqueue_script('majesticsupport-file_validate.js', MJTC_PLUGIN_URL . 'includes/js/file_validate.js', array(), majesticsupport::$_currentversion, true);
         wp_enqueue_script('jquery-ui-tabs');
-        wp_enqueue_script('majesticsupport-jquery.cluetip.min.js', MJTC_PLUGIN_URL . 'includes/js/jquery.cluetip.min.js', array(), '1.0.0', true);
+        wp_enqueue_script('majesticsupport-jquery.cluetip.min.js', MJTC_PLUGIN_URL . 'includes/js/jquery.cluetip.min.js', array(), majesticsupport::$_currentversion, true);
         wp_enqueue_script( 'hoverIntent' );
-        wp_enqueue_style('majesticsupport-jquery.cluetip', MJTC_PLUGIN_URL . 'includes/css/jquery.cluetip.css', array(), '1.0.0');
-        wp_enqueue_script('majesticsupport-timer.js', MJTC_PLUGIN_URL . 'includes/js/timer.jquery.js', array(), '1.0.0', true);
-        wp_enqueue_style('majesticsupport-venobox-css', MJTC_PLUGIN_URL . 'includes/css/venobox.css', array(), '1.0.0');
-        wp_enqueue_script('majesticsupport-venoboxjs',MJTC_PLUGIN_URL.'includes/js/venobox.js', array(), '1.0.0', true);
+        wp_enqueue_style('majesticsupport-jquery.cluetip', MJTC_PLUGIN_URL . 'includes/css/jquery.cluetip.css', array(), majesticsupport::$_currentversion);
+        wp_enqueue_script('majesticsupport-timer.js', MJTC_PLUGIN_URL . 'includes/js/timer.jquery.js', array(), majesticsupport::$_currentversion, true);
+        wp_enqueue_style('majesticsupport-venobox-css', MJTC_PLUGIN_URL . 'includes/css/venobox.css', array(), majesticsupport::$_currentversion);
+        wp_enqueue_script('majesticsupport-venoboxjs',MJTC_PLUGIN_URL.'includes/js/venobox.js', array(), majesticsupport::$_currentversion, true);
         if (in_array('aipoweredreply', majesticsupport::$_active_addons)){
             $MJTC_mod = 'aipoweredreply';
             $MJTC_jstreplymod = 'aipoweredreply';
@@ -2162,7 +2162,8 @@ if (majesticsupport::$_config['offline'] == 2) {
                                                     </strong>
                                                     <?php 
                                                 }
-                                                if (majesticsupport::$_config['show_email_on_ticket_reply'] == 1 && !empty($MJTC_field_array['email'])) {
+                                                // A customer sees their own address here, never that of the team.
+                                                if (majesticsupport::$_config['show_email_on_ticket_reply'] == 1 && !empty($MJTC_field_array['email']) && (MJTC_access::MJTC_isWorker() || ($MJTC_reply->uid > 0 && $MJTC_reply->uid == majesticsupport::$_data[0]->uid && empty($MJTC_reply->staffid)))) {
                                                     if(isset($MJTC_reply->staffemail)){ ?>
                                                         <span class="mjtc-support-staff-email-badge" style="color: #64748b;">
                                                             (<?php echo esc_html($MJTC_reply->staffemail); ?>)

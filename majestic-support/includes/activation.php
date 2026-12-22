@@ -10,6 +10,8 @@ class MJTC_activation {
         MJTC_activation::MJTC_insertMenu();
         MJTC_activation::MJTC_runSQL();
 	    MJTC_activation::MJTC_checkUpdates();
+        include_once MJTC_PLUGIN_PATH . 'includes/updates/schema.php';
+        MJTC_schema::MJTC_run();
         MJTC_activation::MJTC_addCapabilites();
         MJTC_includer::MJTC_getModel('majesticsupport')->addMissingUsers(0);
     }
@@ -88,7 +90,7 @@ class MJTC_activation {
                     ('ticket_auto_close', '5', 'default', 'autoclose'),
                     ('no_of_attachement', '5', 'default', NULL),
                     ('file_maximum_size', '10240', 'default', NULL),
-                    ('file_extension', 'jpg,jpeg,png,gif,pdf,doc,docx,ppt,pptx,pps,ppsx,odt,xls,xlsx,mp3,m4a,ogg,wav,mp4,m4v,mov,wmv,avi,mpg,ogv,3gp,3g2,zip', 'default', NULL),
+                    ('file_extension', 'jpg,jpeg,png,gif,pdf,doc,docx,ppt,pptx,pps,ppsx,odt,xls,xlsx,mp3,m4a,ogg,wav,mp4,m4v,mov,wmv,avi,mpg,ogv,zip', 'default', NULL),
                     ('show_current_location', '2', 'default', NULL),
                     ('maximum_tickets', '1000', 'default', 'maxticket'),
                     ('reopen_ticket_within_days', '50', 'default', NULL),
@@ -122,7 +124,7 @@ class MJTC_activation {
                     ('ticket_reply_ticket_user_user', '1', 'default', NULL),
                     ('ticket_response_to_staff_admin', '0', 'default', NULL),
                     ('ticket_response_to_staff_staff', '0', 'default', 'agent'),
-                    ('ticket_response_to_staff_user', '0', 'default', NULL),
+                    ('ticket_response_to_staff_user', '1', 'default', NULL),
                     ('ticker_ban_eamil_and_close_ticktet_admin', '0', 'default', 'banemail'),
                     ('ticker_ban_eamil_and_close_ticktet_staff', '0', 'default', 'banemail'),
                     ('ticker_ban_eamil_and_close_ticktet_user', '0', 'default', 'banemail'),
@@ -183,8 +185,8 @@ class MJTC_activation {
                     ('tplink_tickets_user', '1', 'tplink', NULL),
                     ('show_breadcrumbs', '1', 'default', NULL),
                     ('productcode', 'mjsupport', 'default', NULL),
-                    ('versioncode', '1.2.7', 'default', NULL),
-                    ('productversion', '127', 'default', NULL),
+                    ('versioncode', '1.2.9', 'default', NULL),
+                    ('productversion', '129', 'default', NULL),
                     ('producttype', 'free', 'default', NULL),
                     ('tve_enabled', '2', 'default', NULL),
                     ('tve_mailreadtype', '3', 'default', NULL),

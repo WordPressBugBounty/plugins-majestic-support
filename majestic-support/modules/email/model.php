@@ -1989,7 +1989,7 @@ class MJTC_emailModel {
     private function getLatestReplyByTicketId($MJTC_id) {
         if (!is_numeric($MJTC_id))
             return false;
-        $MJTC_query = "SELECT reply.message FROM `" . majesticsupport::$_db->prefix . "mjtc_support_replies` AS reply WHERE reply.ticketid = " . absint($MJTC_id) . " ORDER BY reply.created DESC LIMIT 1";
+        $MJTC_query = "SELECT reply.message FROM `" . majesticsupport::$_db->prefix . "mjtc_support_replies` AS reply WHERE reply.ticketid = " . absint($MJTC_id) . " AND COALESCE(reply.is_ai_draft, 0) = 0 ORDER BY reply.created DESC LIMIT 1";
         $MJTC_message = majesticsupport::$_db->get_var($MJTC_query);
         if (majesticsupport::$_db->last_error != null) {
             MJTC_includer::MJTC_getModel('systemerror')->addSystemError();
@@ -1999,8 +1999,15 @@ class MJTC_emailModel {
 
     private function replaceMatches(&$MJTC_string, $matcharray) {
         foreach ($matcharray AS $MJTC_find => $MJTC_replace) {
-            if($MJTC_string != '' && $MJTC_replace != ''){
+            if($MJTC_string == ''){
+                continue;
+            }
+            if($MJTC_replace != ''){
                 $MJTC_string = MJTC_majesticsupportphplib::MJTC_str_replace($MJTC_find, $MJTC_replace, $MJTC_string);
+            }elseif(strpos($MJTC_string, $MJTC_find) !== false){
+                // Take the separator before it along: "Sales — {HELP_TOPIC}" becomes "Sales".
+                $MJTC_clean = preg_replace('/(?:(?:\s|&nbsp;)*(?:—|–|\||&mdash;|&ndash;)(?:\s|&nbsp;)*)?' . preg_quote($MJTC_find, '/') . '/u', '', $MJTC_string);
+                $MJTC_string = is_string($MJTC_clean) ? $MJTC_clean : str_replace($MJTC_find, '', $MJTC_string);
             }
         }
     }
@@ -2009,6 +2016,9 @@ class MJTC_emailModel {
         if( (is_array($MJTC_recevierEmail) && empty($MJTC_recevierEmail)) || (!is_array($MJTC_recevierEmail) && MJTC_majesticsupportphplib::MJTC_trim($MJTC_recevierEmail) == '') ){ // avoid the case of trying to send email to empty email.
             return;
         }
+        // Not every kind of e-mail fills in the site name itself.
+        $MJTC_subject = str_replace('{SITETITLE}', (string) majesticsupport::$_config['title'], (string) $MJTC_subject);
+        $MJTC_body = str_replace('{SITETITLE}', esc_html((string) majesticsupport::$_config['title']), (string) $MJTC_body);
 
         $MJTC_enablesmtp = $this->checkSMTPEnableOrDisable($MJTC_senderEmail);
         if ($MJTC_enablesmtp) {
@@ -2058,6 +2068,8 @@ class MJTC_emailModel {
 				if($GLOBALS['phpmailer']->ErrorInfo)
 					MJTC_includer::MJTC_getModel('systemerror')->addSystemError($GLOBALS['phpmailer']->ErrorInfo);
 			}
+			// Left in place, it turned every later e-mail of the request into HTML.
+			remove_filter('wp_mail_content_type', array($this,'ms_set_html_content_type'));
 		}else{
 			MJTC_includer::MJTC_getModel('systemerror')->addSystemError("No recipient email for ".$MJTC_subject);
 		}
@@ -2428,7 +2440,7 @@ class MJTC_emailModel {
             $MJTC_query = "SELECT replies.*,replies.id AS replyid,tickets.id 
                     FROM `" . majesticsupport::$_db->prefix . "mjtc_support_replies` AS replies
                     JOIN `" . majesticsupport::$_db->prefix . "mjtc_support_tickets` AS tickets ON  replies.ticketid = tickets.id
-                    WHERE tickets.id = " . absint($MJTC_id) . " ORDER By replies.id DESC";
+                    WHERE tickets.id = " . absint($MJTC_id) . " AND COALESCE(replies.is_ai_draft, 0) = 0 ORDER By replies.id DESC";
             $MJTC_replies = majesticsupport::$_db->get_results($MJTC_query);
             foreach ($MJTC_replies as $MJTC_key => $MJTC_reply) {
                 if ($MJTC_key == 0) {

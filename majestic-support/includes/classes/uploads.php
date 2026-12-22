@@ -27,6 +27,66 @@ class MJTC_uploads {
         return in_array($MJTC_extension, $MJTC_allowed_extensions, true);
     }
 
+    /*
+     * Reject upload content a browser could sniff and render as HTML/script,
+     * whatever the file's extension or declared type. None of the attachment
+     * types the plugin allows legitimately begins with markup, so a file whose
+     * leading bytes look like HTML/XML/PHP is treated as hostile and refused.
+     * This stops a visitor from storing, e.g., an HTML document named clip.3gp
+     * that a server returns with no Content-Type and the browser then renders on
+     * the site's own origin.
+     */
+    private function MJTC_contentLooksRenderable($MJTC_bytes) {
+        if (!is_string($MJTC_bytes) || $MJTC_bytes === '') {
+            return false;
+        }
+        $MJTC_head = substr($MJTC_bytes, 0, 1024);
+        // Browsers skip leading whitespace and can sniff past the first 1 KB, so
+        // look beyond any padding placed in front of the markup.
+        $MJTC_window = substr($MJTC_bytes, 0, 4096);
+        if (strlen($MJTC_window) === 4096 && ltrim($MJTC_window, " \t\r\n\x0C") === '') {
+            return true; // nothing but padding: no real attachment starts like this
+        }
+        $MJTC_trimmed = ltrim($MJTC_window, " \t\r\n\0\x0B\x0C");
+        if (strncmp($MJTC_trimmed, "\xEF\xBB\xBF", 3) === 0) {
+            $MJTC_trimmed = ltrim(substr($MJTC_trimmed, 3), " \t\r\n\0\x0B\x0C");
+        }
+        // UTF-16 BOM: the file is text, which has no business as an attachment.
+        if (strncmp($MJTC_trimmed, "\xFF\xFE", 2) === 0 || strncmp($MJTC_trimmed, "\xFE\xFF", 2) === 0) {
+            return true;
+        }
+        if (isset($MJTC_trimmed[0]) && $MJTC_trimmed[0] === '<') {
+            return true; // leading markup — a browser may sniff this as HTML
+        }
+        $MJTC_lower = strtolower($MJTC_head);
+        foreach (array('<!doctype', '<html', '<head', '<body', '<script', '<svg', '<iframe', '<?php', '<?=', '<%') as $MJTC_sig) {
+            if (strpos($MJTC_lower, $MJTC_sig) !== false) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function MJTC_fileContentLooksRenderable($MJTC_path) {
+        // PHP leaves the path empty when the upload itself failed (e.g. over
+        // upload_max_filesize). There is no file to inspect, and opening an empty
+        // path is a fatal error on PHP 8: let wp_handle_upload() report it.
+        if (!is_string($MJTC_path) || $MJTC_path === '') {
+            return false;
+        }
+        // A file that cannot be inspected is not accepted.
+        $MJTC_fh = @fopen($MJTC_path, 'rb');
+        if (!$MJTC_fh) {
+            return true;
+        }
+        $MJTC_head = @fread($MJTC_fh, 4096);
+        @fclose($MJTC_fh);
+        if ($MJTC_head === false) {
+            return true;
+        }
+        return $this->MJTC_contentLooksRenderable($MJTC_head);
+    }
+
     private function MJTC_safe_folder_name($MJTC_foldername) {
         return sanitize_file_name(wp_basename((string) $MJTC_foldername));
     }
@@ -116,6 +176,10 @@ class MJTC_uploads {
                 if(!empty($MJTC_filetyperesult['ext']) && !empty($MJTC_filetyperesult['type'])){
                     $MJTC_document_file_types = MJTC_includer::MJTC_getModel('configuration')->getConfigValue('file_extension');
                     if($this->MJTC_is_extension_allowed($MJTC_document_file_types, $MJTC_filetyperesult['ext'])){
+                        if ($this->MJTC_fileContentLooksRenderable($MJTC_file['tmp_name'])) {
+                            MJTC_message::MJTC_setMessage(esc_html(__('This file could not be accepted', 'majestic-support')), 'error');
+                            continue;
+                        }
 
                         $MJTC_result = wp_handle_upload($MJTC_file, array('test_form' => false));
                         if ( $MJTC_result && ! isset( $MJTC_result['error'] ) ) {
@@ -182,6 +246,10 @@ class MJTC_uploads {
             return false;
         }
 
+        if ($this->MJTC_contentLooksRenderable((string) $MJTC_value)) {
+            return false;
+        }
+
         $MJTC_target = trailingslashit($MJTC_path) . $MJTC_filename;
         $MJTC_real_base = realpath($MJTC_path);
         $MJTC_real_target_dir = realpath(dirname($MJTC_target));
@@ -231,6 +299,10 @@ class MJTC_uploads {
                 if(!empty($MJTC_filetyperesult['ext']) && !empty($MJTC_filetyperesult['type'])){
                     $MJTC_document_file_types = MJTC_includer::MJTC_getModel('configuration')->getConfigValue('file_extension');
                     if($this->MJTC_is_extension_allowed($MJTC_document_file_types, $MJTC_filetyperesult['ext'])){
+                        if ($this->MJTC_fileContentLooksRenderable($MJTC_file['tmp_name'])) {
+                            MJTC_message::MJTC_setMessage(esc_html(__('This file could not be accepted', 'majestic-support')), 'error');
+                            continue;
+                        }
 
                         $MJTC_result = wp_handle_upload($MJTC_file, array('test_form' => false));
                         if ( $MJTC_result && ! isset( $MJTC_result['error'] ) ) {
@@ -296,6 +368,10 @@ class MJTC_uploads {
                 if(!empty($MJTC_filetyperesult['ext']) && !empty($MJTC_filetyperesult['type'])){
                     $MJTC_document_file_types = MJTC_includer::MJTC_getModel('configuration')->getConfigValue('file_extension');
                     if($this->MJTC_is_extension_allowed($MJTC_document_file_types, $MJTC_filetyperesult['ext'])){
+                        if ($this->MJTC_fileContentLooksRenderable($MJTC_file['tmp_name'])) {
+                            MJTC_message::MJTC_setMessage(esc_html(__('This file could not be accepted', 'majestic-support')), 'error');
+                            continue;
+                        }
                         $MJTC_result = wp_handle_upload($MJTC_file, array('test_form' => false));
                         if ( $MJTC_result && ! isset( $MJTC_result['error'] ) ) {
                             // Get the folder where the file was uploaded
@@ -353,7 +429,8 @@ class MJTC_uploads {
         if(!empty($MJTC_filetyperesult['ext']) && !empty($MJTC_filetyperesult['type'])){
             $MJTC_image_file_types = MJTC_includer::MJTC_getModel('configuration')->getConfigValue('file_extension');
 
-            if($this->MJTC_is_extension_allowed($MJTC_image_file_types, $MJTC_filetyperesult['ext'])){
+            if($this->MJTC_is_extension_allowed($MJTC_image_file_types, $MJTC_filetyperesult['ext'])
+                && !$this->MJTC_fileContentLooksRenderable($MJTC_file['tmp_name'])){
 
                 $MJTC_result = wp_handle_upload($MJTC_file, array('test_form' => false));
                 if ( $MJTC_result && ! isset( $MJTC_result['error'] ) ) {
@@ -405,7 +482,8 @@ class MJTC_uploads {
         $MJTC_filetyperesult = wp_check_filetype(sanitize_file_name($_FILES['filename']['name']));
         if(!empty($MJTC_filetyperesult['ext']) && !empty($MJTC_filetyperesult['type'])){
             $MJTC_image_file_types = MJTC_includer::MJTC_getModel('configuration')->getConfigValue('file_extension');
-            if($this->MJTC_is_extension_allowed($MJTC_image_file_types, $MJTC_filetyperesult['ext'])){
+            if($this->MJTC_is_extension_allowed($MJTC_image_file_types, $MJTC_filetyperesult['ext'])
+                && !$this->MJTC_fileContentLooksRenderable($MJTC_file['tmp_name'])){
 
                 $MJTC_result = wp_handle_upload($MJTC_file, array('test_form' => false));
                 if ( $MJTC_result && ! isset( $MJTC_result['error'] ) ) {
@@ -459,7 +537,8 @@ class MJTC_uploads {
         $MJTC_filetyperesult = wp_check_filetype(sanitize_file_name($_FILES[$MJTC_field]['name']));
         if(!empty($MJTC_filetyperesult['ext']) && !empty($MJTC_filetyperesult['type'])){
             $MJTC_image_file_types = MJTC_includer::MJTC_getModel('configuration')->getConfigValue('file_extension');
-            if($this->MJTC_is_extension_allowed($MJTC_image_file_types, $MJTC_filetyperesult['ext'])){
+            if($this->MJTC_is_extension_allowed($MJTC_image_file_types, $MJTC_filetyperesult['ext'])
+                && !$this->MJTC_fileContentLooksRenderable($MJTC_file['tmp_name'])){
 
                 $MJTC_result = wp_handle_upload($MJTC_file, array('test_form' => false));
                 if (isset( $MJTC_result['error'] ) ) {
@@ -516,7 +595,8 @@ class MJTC_uploads {
         $MJTC_filetyperesult = wp_check_filetype(sanitize_file_name($_FILES[$MJTC_field]['name']));
         if(!empty($MJTC_filetyperesult['ext']) && !empty($MJTC_filetyperesult['type'])){
             $MJTC_image_file_types = MJTC_includer::MJTC_getModel('configuration')->getConfigValue('file_extension');
-            if($this->MJTC_is_extension_allowed($MJTC_image_file_types, $MJTC_filetyperesult['ext'])){
+            if($this->MJTC_is_extension_allowed($MJTC_image_file_types, $MJTC_filetyperesult['ext'])
+                && !$this->MJTC_fileContentLooksRenderable($MJTC_file['tmp_name'])){
 
                 $MJTC_result = wp_handle_upload($MJTC_file, array('test_form' => false));
                 if (isset( $MJTC_result['error'] ) ) {
@@ -570,7 +650,8 @@ class MJTC_uploads {
         $MJTC_filetyperesult = wp_check_filetype(sanitize_file_name($_FILES['logo_for_desktop_notfication']['name']));
         if(!empty($MJTC_filetyperesult['ext']) && !empty($MJTC_filetyperesult['type'])){
             $MJTC_image_file_types = MJTC_includer::MJTC_getModel('configuration')->getConfigValue('file_extension');
-            if($this->MJTC_is_extension_allowed($MJTC_image_file_types, $MJTC_filetyperesult['ext'])){
+            if($this->MJTC_is_extension_allowed($MJTC_image_file_types, $MJTC_filetyperesult['ext'])
+                && !$this->MJTC_fileContentLooksRenderable($MJTC_file['tmp_name'])){
                 $MJTC_result = wp_handle_upload($MJTC_file, array('test_form' => false));
                 if ( $MJTC_result && ! isset( $MJTC_result['error'] ) ) {
                     // Get the folder where the file was uploaded

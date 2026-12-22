@@ -1,8 +1,8 @@
 <?php
     if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
     wp_enqueue_script('jquery-ui-datepicker');
-    wp_enqueue_style('majesticsupport-jquery-ui-css', MJTC_PLUGIN_URL . 'includes/css/jquery-ui-smoothness.css', array(), '1.0.0');
-    wp_enqueue_style('majesticsupport-status-graph', MJTC_PLUGIN_URL . 'includes/css/status_graph.css', array(), '1.0.0');
+    wp_enqueue_style('majesticsupport-jquery-ui-css', MJTC_PLUGIN_URL . 'includes/css/jquery-ui-smoothness.css', array(), majesticsupport::$_currentversion);
+    wp_enqueue_style('majesticsupport-status-graph', MJTC_PLUGIN_URL . 'includes/css/status_graph.css', array(), majesticsupport::$_currentversion);
 ?>
 <?php
 $majesticsupport_js ="
@@ -98,7 +98,9 @@ $majesticsupport_js ="
             return jQuery(this).attr('data-id');
         }).get();
         var total = selectedIds.length;
-        if (total > 0) {
+        // A row button names its ticket: act on that one. Only the bulk bar, which
+        // names none, works on the ticked tickets.
+        if (total > 0 && !ticketid) {
             jQuery('input#actionTask').val('close');
             jQuery('#adminTicketMultiActionsform #selectedTicketIds').val(selectedIds.join(','));
             jQuery('form#adminTicketMultiActionsform').submit();
@@ -109,7 +111,7 @@ $majesticsupport_js ="
 
     function showTicketCloseReasons(id, internalid){
         jQuery('div.ms-popup-other-reason-box').hide();
-        var selectedIds = jQuery('.ticket-checkbox:checked').map(function() {
+        var selectedIds = id ? [] : jQuery('.ticket-checkbox:checked').map(function() {
             return jQuery(this).attr('data-id');
         }).get();
         jQuery.post(ajaxurl, {action: 'mjsupport_ajax', mjsmod: 'ticketclosereason', task: 'getTicketCloseReasonsForPopup', selectedIds:selectedIds,isadmin:1,id:id,internalid:internalid,redirect:4, '_wpnonce':'". esc_attr(wp_create_nonce("get-ticket-close-reasons-for-popup"))."'}, function (data) {

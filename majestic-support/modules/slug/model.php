@@ -154,7 +154,7 @@ class MJTC_slugModel {
     }
 
     function getDefaultSlugFromSlug($MJTC_layout) {
-        $MJTC_query = majesticsupport::$_db->prepare("SELECT defaultslug FROM `".majesticsupport::$_db->prefix."mjtc_support_slug` WHERE defaultslug = %s", $MJTC_layout);
+        $MJTC_query = majesticsupport::$_db->prepare("SELECT defaultslug FROM `".majesticsupport::$_db->prefix."mjtc_support_slug` WHERE slug = %s OR defaultslug = %s ORDER BY (slug = %s) DESC LIMIT 1", $MJTC_layout, $MJTC_layout, $MJTC_layout);
         $MJTC_val = majesticsupport::$_db->get_var($MJTC_query);
         return sanitize_title($MJTC_val);
     }

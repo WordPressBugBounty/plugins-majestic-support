@@ -194,18 +194,6 @@ class MJTC_thirdpartyimportModel {
 
 
     function importSupportCandyData() {
-        // Only for development – remove before pushing to production
-        // $this->deletesupportcandyimporteddata();
-
-        // Reset previously imported IDs from options
-        // update_option('mjtc_support_ticket_support_candy_data_statuses', '');
-        // update_option('mjtc_support_ticket_support_candy_data_priorities', '');
-        // update_option('mjtc_support_ticket_support_candy_data_users', '');
-        // update_option('mjtc_support_ticket_support_candy_data_departments', '');
-        // update_option('mjtc_support_ticket_support_candy_data_premades', '');
-        // update_option('mjtc_support_ticket_support_candy_data_agents', '');
-        // update_option('mjtc_support_ticket_support_candy_data_agent_roles', '');
-        // update_option('mjtc_support_ticket_support_candy_data_tickets', '');
         
         // Prepare filesystem and create necessary directories
         require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
@@ -2161,19 +2149,9 @@ class MJTC_thirdpartyimportModel {
     //================
 
     function importAwesomeSupportData() {
-        // Only for development – remove before pushing to production
-        $this->deletesupportcandyimporteddata();
-
-        // Reset previously imported IDs from options
-        update_option('mjtc_support_ticket_awesome_support_data_statuses', '');
-        update_option('mjtc_support_ticket_awesome_support_data_priorities', '');
-        update_option('mjtc_support_ticket_awesome_support_data_users', '');
-        update_option('mjtc_support_ticket_awesome_support_data_departments', '');
-        update_option('mjtc_support_ticket_awesome_support_data_premades', '');
-        update_option('mjtc_support_ticket_awesome_support_data_agents', '');
-        update_option('mjtc_support_ticket_awesome_support_data_tickets', '');
-        update_option('mjtc_support_ticket_awesome_support_data_faqs', '');
-        update_option('mjtc_support_ticket_awesome_support_data_products', '');
+        if (!$this->MJTC_mayImport('Awesome Support', function_exists('wpas_get_tickets'))) {
+            return;
+        }
         
         // Prepare filesystem and create necessary directories
         require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
@@ -2297,44 +2275,14 @@ class MJTC_thirdpartyimportModel {
         majesticsupport::$_data['entity_counts'] = $MJTC_entity_counts;
     }
 
-    // delete data only for development
-
-    function deletesupportcandyimporteddata(){
-
-        $MJTC_query = "DELETE FROM `" . majesticsupport::$_db->prefix . "mjtc_support_fieldsordering` WHERE id > 27;";
-        majesticsupport::$_db->query($MJTC_query);
-
-        $MJTC_query = "UPDATE `" . majesticsupport::$_db->prefix . "mjtc_support_fieldsordering` SET `visible_field`='' ";
-        majesticsupport::$_db->query($MJTC_query);
-
-        $MJTC_query = "DELETE FROM `" . majesticsupport::$_db->prefix . "mjtc_support_tickets`;";
-        majesticsupport::$_db->query($MJTC_query);
-
-        $MJTC_query = "DELETE FROM `" . majesticsupport::$_db->prefix . "mjtc_support_staff_time`;";
-        majesticsupport::$_db->query($MJTC_query);
-
-        $MJTC_query = "DELETE FROM `" . majesticsupport::$_db->prefix . "mjtc_support_replies`;";
-        majesticsupport::$_db->query($MJTC_query);
-        
-        $MJTC_query = "DELETE FROM `" . majesticsupport::$_db->prefix . "mjtc_support_attachments`;";
-        majesticsupport::$_db->query($MJTC_query);
-        
-        $MJTC_query = "DELETE FROM `" . majesticsupport::$_db->prefix . "mjtc_support_priorities`;";
-        majesticsupport::$_db->query($MJTC_query);
-        
-        if (in_array('agent', majesticsupport::$_active_addons)) {
-            $MJTC_query = "DELETE FROM `" . majesticsupport::$_db->prefix . "mjtc_support_staff`;";
-            majesticsupport::$_db->query($MJTC_query);
-            $MJTC_query = "DELETE FROM `" . majesticsupport::$_db->prefix . "mjtc_support_acl_roles` WHERE id > 1;";
-            majesticsupport::$_db->query($MJTC_query);
+    /* Nothing is imported, and nothing is touched, unless the source is there. */
+    private function MJTC_mayImport($MJTC_name, $MJTC_available) {
+        if ($MJTC_available) {
+            return true;
         }
-        
-        $MJTC_query = "DELETE FROM `" . majesticsupport::$_db->prefix . "mjtc_support_users`;";
-        majesticsupport::$_db->query($MJTC_query);
-        
-        $MJTC_query = "DELETE FROM `" . majesticsupport::$_db->prefix . "mjtc_support_department_message_premade`;";
-        majesticsupport::$_db->query($MJTC_query);
-
+        /* translators: %s: name of the plugin to import from */
+        MJTC_message::MJTC_setMessage(sprintf(esc_html__('%s was not found, so nothing was imported.', 'majestic-support'), $MJTC_name), 'error');
+        return false;
     }
 
     private function importAwesomeSupportAgents() {
@@ -3921,16 +3869,9 @@ class MJTC_thirdpartyimportModel {
     //================
 
     function importFluentSupportData() {
-        // Only for development – remove before pushing to production
-        $this->deletesupportcandyimporteddata();
-
-        // Reset previously imported IDs from options
-        update_option('mjtc_support_ticket_fluent_support_data_priorities', '');
-        update_option('mjtc_support_ticket_fluent_support_data_users', '');
-        update_option('mjtc_support_ticket_fluent_support_data_premades', '');
-        update_option('mjtc_support_ticket_fluent_support_data_agents', '');
-        update_option('mjtc_support_ticket_fluent_support_data_products', '');
-        update_option('mjtc_support_ticket_fluent_support_data_tickets', '');
+        if (!$this->MJTC_mayImport('Fluent Support', majesticsupport::$_db->get_var("SHOW TABLES LIKE '" . majesticsupport::$_db->prefix . "fs_tickets'") != '')) {
+            return;
+        }
         
         // Prepare filesystem and create necessary directories
         require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';

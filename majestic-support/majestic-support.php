@@ -5,7 +5,7 @@
   Plugin URI: https://www.majesticsupport.com
   Description: Majestic Support is a trusted open source ticket system. Majestic Support is a simple, easy to use, web-based customer support system. User can create ticket from front-end. Majestic Support comes packed with lot features than most of the expensive(and complex) support ticket system on market. Majestic Support provide you best industry Majestic Support system.
   Author: Majestic Support
-  Version: 1.2.7
+  Version: 1.2.9
   License: GPLv3
   Text Domain: majestic-support
   Domain Path: /languages
@@ -62,7 +62,7 @@ class majesticsupport {
         self::$_data = array();
         self::$_search = array();
         self::$_captcha = array();
-        self::$_currentversion = '127';
+        self::$_currentversion = '129';
         self::$_addon_query = array('select'=>'','join'=>'','where'=>'');
         self::$_mjtcsession = MJTC_includer::MJTC_getObjectClass('wphdsession');
         global $wpdb;
@@ -125,6 +125,8 @@ class majesticsupport {
             add_filter( 'aioseo_disable_shortcode_parsing', '__return_true' );
         }
         add_action('admin_notices', array($this , 'mjtc_show_expiry_error_notice') );
+        add_action('admin_init', array($this , 'mjtc_maybe_upgrade'), 1 );
+        add_action('admin_notices', array($this , 'mjtc_reply_email_notice') );
 
         // Feature moved to add-on
 
@@ -256,7 +258,8 @@ class majesticsupport {
         }
     }
 
-    function mjtc_safe_style_css(){
+    function mjtc_safe_style_css($MJTC_styles = array()){
+        $MJTC_styles = (array) $MJTC_styles;
         $MJTC_styles[] = 'display';
         $MJTC_styles[] = 'color';
         $MJTC_styles[] = 'width';
@@ -302,7 +305,7 @@ class majesticsupport {
         $MJTC_styles[] = 'top';
         $MJTC_styles[] = 'z-index';
         $MJTC_styles[] = 'overflow';
-        return $MJTC_styles;
+        return array_values(array_unique($MJTC_styles));
     }
 
     function ms_handle_search_form_data(){
@@ -940,11 +943,11 @@ class majesticsupport {
 
     static function addStyleSheets() {
         wp_enqueue_script('jquery');
-        wp_enqueue_script('majesticsupport-commonjs', MJTC_PLUGIN_URL . 'includes/js/common.js', array(), '1.0.0', true);
-        wp_enqueue_script('majesticsupport-responsivetablejs', MJTC_PLUGIN_URL . 'includes/js/responsivetable.js', array(), '1.0.0', true);
+        wp_enqueue_script('majesticsupport-commonjs', MJTC_PLUGIN_URL . 'includes/js/common.js', array(), majesticsupport::$_currentversion, true);
+        wp_enqueue_script('majesticsupport-responsivetablejs', MJTC_PLUGIN_URL . 'includes/js/responsivetable.js', array(), majesticsupport::$_currentversion, true);
         wp_enqueue_script('jquery-ui-accordion');
-        wp_enqueue_script('majesticsupport-formvalidator',MJTC_PLUGIN_URL.'includes/js/jquery.form-validator.js', array(), '1.0.0', true);
-        wp_enqueue_script( 'majestic-support-cmain-js', MJTC_PLUGIN_URL . 'includes/js/common_main.js', array( 'jquery' ),'1.0.0', true);
+        wp_enqueue_script('majesticsupport-formvalidator',MJTC_PLUGIN_URL.'includes/js/jquery.form-validator.js', array(), majesticsupport::$_currentversion, true);
+        wp_enqueue_script( 'majestic-support-cmain-js', MJTC_PLUGIN_URL . 'includes/js/common_main.js', array( 'jquery' ),majesticsupport::$_currentversion, true);
         if(in_array('notification', majesticsupport::$_active_addons)){
             wp_localize_script('commonjs', 'common', array('apiKey_firebase' => majesticsupport::$_config['apiKey_firebase'],'authDomain_firebase'=> majesticsupport::$_config['authDomain_firebase'],'databaseURL_firebase'=>majesticsupport::$_config['databaseURL_firebase'], 'projectId_firebase' => majesticsupport::$_config['projectId_firebase'], 'storageBucket_firebase' => majesticsupport::$_config['storageBucket_firebase'], 'messagingSenderId_firebase' => majesticsupport::$_config['messagingSenderId_firebase']));
         }
@@ -989,15 +992,15 @@ class majesticsupport {
 
     public static function ms_register_plugin_styles(){
         global $wp_styles;
-            wp_enqueue_style('majesticsupport-icon-css', MJTC_PLUGIN_URL . 'includes/css/majestic_support.css', array(), '1.0.0');
+            wp_enqueue_style('majesticsupport-icon-css', MJTC_PLUGIN_URL . 'includes/css/majestic_support.css', array(), majesticsupport::$_currentversion);
         if (!isset($wp_styles->queue)) {
             // responsive style sheets
-            wp_enqueue_style('majesticsupport-desktop-css', MJTC_PLUGIN_URL . 'includes/css/style_desktop.css',array(),'1.0.0','(min-width: 783px) and (max-width: 1280px)');
-            wp_enqueue_style('majesticsupport-tablet-css', MJTC_PLUGIN_URL . 'includes/css/style_tablet.css',array(),'1.0.0','(min-width: 668px) and (max-width: 782px)');
-            wp_enqueue_style('majesticsupport-mobile-css', MJTC_PLUGIN_URL . 'includes/css/style_mobile.css',array(),'1.0.0','(min-width: 481px) and (max-width: 667px)');
-            wp_enqueue_style('majesticsupport-oldmobile-css', MJTC_PLUGIN_URL . 'includes/css/style_oldmobile.css',array(),'1.0.0','(max-width: 480px)');
+            wp_enqueue_style('majesticsupport-desktop-css', MJTC_PLUGIN_URL . 'includes/css/style_desktop.css',array(),majesticsupport::$_currentversion,'(min-width: 783px) and (max-width: 1280px)');
+            wp_enqueue_style('majesticsupport-tablet-css', MJTC_PLUGIN_URL . 'includes/css/style_tablet.css',array(),majesticsupport::$_currentversion,'(min-width: 668px) and (max-width: 782px)');
+            wp_enqueue_style('majesticsupport-mobile-css', MJTC_PLUGIN_URL . 'includes/css/style_mobile.css',array(),majesticsupport::$_currentversion,'(min-width: 481px) and (max-width: 667px)');
+            wp_enqueue_style('majesticsupport-oldmobile-css', MJTC_PLUGIN_URL . 'includes/css/style_oldmobile.css',array(),majesticsupport::$_currentversion,'(max-width: 480px)');
             if(is_rtl()){
-                wp_enqueue_style('majesticsupport-main-css-rtl', MJTC_PLUGIN_URL . 'includes/css/stylertl.css', array(), '1.0.0');
+                wp_enqueue_style('majesticsupport-main-css-rtl', MJTC_PLUGIN_URL . 'includes/css/stylertl.css', array(), majesticsupport::$_currentversion);
             }
         } else {    
             MJTC_includer::MJTC_getModel('majesticsupport')->checkIfMainCssFileIsEnqued();
@@ -1005,11 +1008,11 @@ class majesticsupport {
     }
 
     public static function ms_admin_register_plugin_styles() {
-        wp_register_style('mjsupport-bootstrapcss', MJTC_PLUGIN_URL . 'includes/css/bootstrap.min.css', array(), '1.0.0');
-        wp_register_style('mjsupport-admincss', MJTC_PLUGIN_URL . 'includes/css/admincss.css', array(), '1.0.0');
+        wp_register_style('mjsupport-bootstrapcss', MJTC_PLUGIN_URL . 'includes/css/bootstrap.min.css', array(), majesticsupport::$_currentversion);
+        wp_register_style('mjsupport-admincss', MJTC_PLUGIN_URL . 'includes/css/admincss.css', array(), majesticsupport::$_currentversion);
         wp_enqueue_style('mjsupport-admincss');
         if(is_rtl()){
-            wp_register_style('mjsupport-admincss-rtl', MJTC_PLUGIN_URL . 'includes/css/admincssrtl.css', array(), '1.0.0');
+            wp_register_style('mjsupport-admincss-rtl', MJTC_PLUGIN_URL . 'includes/css/admincssrtl.css', array(), majesticsupport::$_currentversion);
             wp_enqueue_style('mjsupport-admincss-rtl');
         }
     }
@@ -1019,7 +1022,7 @@ class majesticsupport {
      */
 
     public static function getPageid() {
-        if(majesticsupport::$_pageid != ''){
+        if(!empty(majesticsupport::$_pageid)){
             return majesticsupport::$_pageid;
         }else{
             $MJTC_pageid = MJTC_request::MJTC_getVar('page_id','GET');
@@ -1031,6 +1034,80 @@ class majesticsupport {
                 return $MJTC_pageid;
             }
         }
+    }
+
+    /* Does this post show the help desk? */
+    public static function MJTC_isHelpdeskPost($MJTC_post) {
+        $MJTC_post = get_post($MJTC_post);
+        if (!$MJTC_post) {
+            return false;
+        }
+        $MJTC_is = !empty(majesticsupport::$_config['default_pageid']) && (int) majesticsupport::$_config['default_pageid'] === (int) $MJTC_post->ID;
+        if (!$MJTC_is) {
+            $MJTC_is = strpos((string) $MJTC_post->post_content, '[majesticsupport') !== false;
+        }
+        if (!$MJTC_is) { // Elementor keeps its content outside the post
+            $MJTC_builder = get_post_meta($MJTC_post->ID, '_elementor_data', true);
+            $MJTC_is = is_string($MJTC_builder) && strpos($MJTC_builder, 'majesticsupport') !== false;
+        }
+        return (bool) apply_filters('majesticsupport_is_helpdesk_post', $MJTC_is, $MJTC_post);
+    }
+
+    /* Is the page being shown a help-desk page? Call it from 'wp' onwards. */
+    public static function MJTC_isHelpdeskRequest() {
+        if (get_query_var('mslayout') != '' || isset($_GET['mjsmod']) || isset($_GET['mjslay'])) {
+            return true;
+        }
+        return is_singular() && self::MJTC_isHelpdeskPost(get_queried_object_id());
+    }
+
+    /*
+     * Finish an update whatever screen the administrator opens first. It used
+     * to happen only on the help-desk dashboard, so after a background update
+     * the other screens ran on the old tables.
+     */
+    function mjtc_maybe_upgrade() {
+        if (wp_doing_ajax() || !current_user_can('manage_options')) {
+            return;
+        }
+        $MJTC_installed = str_replace('.', '', (string) (majesticsupport::$_config['versioncode'] ?? ''));
+        if ($MJTC_installed !== majesticsupport::$_currentversion) {
+            include_once MJTC_PLUGIN_PATH . 'includes/updates/updates.php';
+            MJTC_updates::MJTC_checkUpdates();
+        }
+        include_once MJTC_PLUGIN_PATH . 'includes/updates/schema.php';
+        if (!MJTC_schema::MJTC_isCurrent()) {
+            MJTC_schema::MJTC_run();
+        }
+        if (isset($_GET['mjtc_reply_email']) && isset($_GET['_wpnonce']) && wp_verify_nonce(sanitize_key($_GET['_wpnonce']), 'mjtc-reply-email')) {
+            if ($_GET['mjtc_reply_email'] === 'on') {
+                majesticsupport::$_db->update(majesticsupport::$_db->prefix . 'mjtc_support_config', array('configvalue' => '1'), array('configname' => 'ticket_response_to_staff_user'));
+            }
+            update_option('mjtc_reply_email_choice', $_GET['mjtc_reply_email'] === 'on' ? 'on' : 'off', 'no');
+            wp_safe_redirect(remove_query_arg(array('mjtc_reply_email', '_wpnonce')));
+            exit;
+        }
+    }
+
+    /*
+     * Until 1.2.9 a new help desk did not e-mail customers when the team
+     * answered. Existing sites may have wanted that, so ask instead of starting
+     * to e-mail their customers on our own.
+     */
+    function mjtc_reply_email_notice() {
+        if (!current_user_can('manage_options') || (majesticsupport::$_config['ticket_response_to_staff_user'] ?? '1') == '1' || get_option('mjtc_reply_email_choice')) {
+            return;
+        }
+        $MJTC_on = wp_nonce_url(add_query_arg('mjtc_reply_email', 'on'), 'mjtc-reply-email');
+        $MJTC_off = wp_nonce_url(add_query_arg('mjtc_reply_email', 'off'), 'mjtc-reply-email');
+        ?>
+        <div class="notice notice-warning">
+            <p><strong><?php echo esc_html__('Majestic Support: your customers are not told when you reply.', 'majestic-support'); ?></strong>
+            <?php echo esc_html__('The e-mail that tells a customer about your answer is switched off on this site.', 'majestic-support'); ?></p>
+            <p><a class="button button-primary" href="<?php echo esc_url($MJTC_on); ?>"><?php echo esc_html__('E-mail customers when we reply', 'majestic-support'); ?></a>
+            <a class="button" href="<?php echo esc_url($MJTC_off); ?>"><?php echo esc_html__('Leave it off', 'majestic-support'); ?></a></p>
+        </div>
+        <?php
     }
 
     public static function setPageID($MJTC_id) {
@@ -1176,14 +1253,18 @@ class majesticsupport {
         global $wp_rewrite;
 
         $pageid = MJTC_request::MJTC_getVar('mspageid');
-        if(is_numeric($pageid)){
-            $permalink = get_the_permalink($pageid);
+        if(absint($pageid) > 0){
+            $permalink = get_the_permalink(absint($pageid));
         }else{
-            if(isset($args['mspageid']) && is_numeric($args['mspageid'])){
-                $permalink = get_the_permalink($args['mspageid']);
+            if(isset($args['mspageid']) && absint($args['mspageid']) > 0){
+                $permalink = get_the_permalink(absint($args['mspageid']));
             }else{
                 $permalink = get_the_permalink();
             }
+        }
+        // Links in e-mails already sent carry mspageid=0: use the help-desk page.
+        if(!$permalink && !empty(majesticsupport::$_config['default_pageid'])){
+            $permalink = get_the_permalink(absint(majesticsupport::$_config['default_pageid']));
         }
 
         if (!$wp_rewrite->using_permalinks() || is_feed()){
@@ -1479,7 +1560,7 @@ function majesticsupport_upgrade_completed( $MJTC_upgrader_object, $MJTC_options
             if( $MJTC_plugin == $MJTC_our_plugin ) {
                 update_option('ms_currentversion', majesticsupport::$_currentversion);
                 include_once MJTC_PLUGIN_PATH . 'includes/updates/updates.php';
-                MJTC_updates::MJTC_checkUpdates('127');
+                MJTC_updates::MJTC_checkUpdates('129');
                 MJTC_includer::MJTC_getModel('majesticsupport')->updateColorFile();
                 MJTC_includer::MJTC_getModel('majesticsupport')->mjtc_check_license_status();
                 MJTC_includer::MJTC_getModel('premiumplugin')->MSAddonsAutoUpdate();

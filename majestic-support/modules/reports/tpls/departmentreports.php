@@ -8,8 +8,8 @@ if (majesticsupport::$_config['offline'] == 2) {
         if (MJTC_includer::MJTC_getObjectClass('user')->MJTC_uid() != 0) {
             if ( in_array('agent',majesticsupport::$_active_addons) && MJTC_includer::MJTC_getModel('agent')->isUserStaff()) {
                 if (majesticsupport::$_data['staff_enabled']) {
-                    wp_enqueue_script('majesticsupport-google-charts', MJTC_PLUGIN_URL . 'includes/js/google-charts.js', array(), '1.0.0', true);
-                    wp_register_script( 'majesticsupport-google-charts-handle', false, array(), '1.0.0', true );
+                    wp_enqueue_script('majesticsupport-google-charts', MJTC_PLUGIN_URL . 'includes/js/google-charts.js', array(), majesticsupport::$_currentversion, true);
+                    wp_register_script( 'majesticsupport-google-charts-handle', false, array(), majesticsupport::$_currentversion, true );
                     wp_enqueue_script( 'majesticsupport-google-charts-handle' );
                     $majesticsupport_js ='';
                     $chart_data = rtrim(majesticsupport::$_data['pie3d_chart1'], ',');

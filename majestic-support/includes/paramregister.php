@@ -62,6 +62,50 @@ function MJTC_query_var( $qvars ) {
 }
 add_filter( 'query_vars', 'MJTC_query_var' , 10, 1 );
 
+/*
+ * The help desk claims short words such as "downloads", "faq" or "login" after
+ * any page address. When the site has a real page there, or another plugin's
+ * endpoint (WooCommerce's /my-account/downloads/), that one wins.
+ */
+function MJTC_yield_to_site_pages($q) {
+    if (empty($q->query_vars['mslayout'])) {
+        return;
+    }
+    $MJTC_path = trim((string) $q->request, '/');
+    if ($MJTC_path === '') {
+        return;
+    }
+    $MJTC_page = get_page_by_path($MJTC_path);
+    if ($MJTC_page && in_array($MJTC_page->post_status, array('publish', 'private'), true)) {
+        $q->query_vars = array('page' => '', 'pagename' => $MJTC_path);
+        return;
+    }
+    $MJTC_post = get_page_by_path(basename($MJTC_path), OBJECT, 'post');
+    if ($MJTC_post && $MJTC_post->post_status === 'publish') {
+        $MJTC_real = trim((string) wp_parse_url(get_permalink($MJTC_post), PHP_URL_PATH), '/');
+        $MJTC_home = trim((string) wp_parse_url(home_url(), PHP_URL_PATH), '/');
+        if ($MJTC_real === trim($MJTC_home . '/' . $MJTC_path, '/')) {
+            $q->query_vars = array('page' => '', 'name' => $MJTC_post->post_name);
+            return;
+        }
+    }
+    global $wp_rewrite;
+    foreach ((array) $wp_rewrite->endpoints as $MJTC_endpoint) {
+        if (empty($MJTC_endpoint[1]) || !($MJTC_endpoint[0] & EP_PAGES)) {
+            continue;
+        }
+        if (preg_match('#^(.+?)/' . preg_quote($MJTC_endpoint[1], '#') . '(?:/(.*))?$#', $MJTC_path, $MJTC_match)) {
+            $MJTC_base = get_page_by_path($MJTC_match[1]);
+            if ($MJTC_base && !majesticsupport::MJTC_isHelpdeskPost($MJTC_base)) {
+                $MJTC_var = !empty($MJTC_endpoint[2]) ? $MJTC_endpoint[2] : $MJTC_endpoint[1];
+                $q->query_vars = array('page' => '', 'pagename' => $MJTC_match[1], $MJTC_var => isset($MJTC_match[2]) ? $MJTC_match[2] : '');
+                return;
+            }
+        }
+    }
+}
+add_action('parse_request', 'MJTC_yield_to_site_pages', -10);
+
 function MJTC_parse_request($q) {
     if(isset($q->query_vars['page_id']) && !empty($q->query_vars['page_id'])){
         majesticsupport::$_data['sanitized_args']['pageid'] = $q->query_vars['page_id'];

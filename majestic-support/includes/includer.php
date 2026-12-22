@@ -29,7 +29,7 @@ class MJTC_includer {
         if ($MJTC_module_name != null) {
             $MJTC_file_path = MJTC_includer::MJTC_getPluginPath($MJTC_module_name,'file',$MJTC_filename);
             if (!is_admin() && file_exists(MJTC_PLUGIN_PATH . 'includes/css/style.css')) {
-                wp_enqueue_style('majesticsupport-main-css', MJTC_PLUGIN_URL . 'includes/css/style.css', array(), '1.0.0');
+                wp_enqueue_style('majesticsupport-main-css', MJTC_PLUGIN_URL . 'includes/css/style.css', array(), majesticsupport::$_currentversion);
             }
 			if (locate_template('majestic-support/' . $MJTC_module_name . '-' . $MJTC_filename . '.php', 1, 1)) {
 			   return;

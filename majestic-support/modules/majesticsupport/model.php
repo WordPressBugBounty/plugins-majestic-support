@@ -2130,15 +2130,15 @@ class MJTC_majesticsupportModel {
 
     function checkIfMainCssFileIsEnqued(){
         global $wp_styles;
-        wp_enqueue_style('majesticsupport-icon-css', MJTC_PLUGIN_URL . 'includes/css/majestic_support.css', array(), '1.0.0');
+        wp_enqueue_style('majesticsupport-icon-css', MJTC_PLUGIN_URL . 'includes/css/majestic_support.css', array(), majesticsupport::$_currentversion);
         if (!in_array('majesticsupport-main-css',$wp_styles->queue)) {
             // responsive style sheets
-            wp_enqueue_style('majesticsupport-desktop-css', MJTC_PLUGIN_URL . 'includes/css/style_desktop.css',array(),'1.0.0','(min-width: 783px) and (max-width: 1280px)');
-            wp_enqueue_style('majesticsupport-tablet-css', MJTC_PLUGIN_URL . 'includes/css/style_tablet.css',array(),'1.0.0','(min-width: 668px) and (max-width: 782px)');
-            wp_enqueue_style('majesticsupport-mobile-css', MJTC_PLUGIN_URL . 'includes/css/style_mobile.css',array(),'1.0.0','(min-width: 481px) and (max-width: 667px)');
-            wp_enqueue_style('majesticsupport-oldmobile-css', MJTC_PLUGIN_URL . 'includes/css/style_oldmobile.css',array(),'1.0.0','(max-width: 480px)');
+            wp_enqueue_style('majesticsupport-desktop-css', MJTC_PLUGIN_URL . 'includes/css/style_desktop.css',array(),majesticsupport::$_currentversion,'(min-width: 783px) and (max-width: 1280px)');
+            wp_enqueue_style('majesticsupport-tablet-css', MJTC_PLUGIN_URL . 'includes/css/style_tablet.css',array(),majesticsupport::$_currentversion,'(min-width: 668px) and (max-width: 782px)');
+            wp_enqueue_style('majesticsupport-mobile-css', MJTC_PLUGIN_URL . 'includes/css/style_mobile.css',array(),majesticsupport::$_currentversion,'(min-width: 481px) and (max-width: 667px)');
+            wp_enqueue_style('majesticsupport-oldmobile-css', MJTC_PLUGIN_URL . 'includes/css/style_oldmobile.css',array(),majesticsupport::$_currentversion,'(max-width: 480px)');
             if(is_rtl()){
-                wp_enqueue_style('majesticsupport-main-css-rtl', MJTC_PLUGIN_URL . 'includes/css/stylertl.css',array(),'1.0.0');
+                wp_enqueue_style('majesticsupport-main-css-rtl', MJTC_PLUGIN_URL . 'includes/css/stylertl.css',array(),majesticsupport::$_currentversion);
             }
         }
         return true;
@@ -3317,6 +3317,26 @@ class MJTC_majesticsupportModel {
 
         // Check if the given directory is within the uploads directory
         if (MJTC_majesticsupportphplib::MJTC_strpos($MJTC_file_directory, $MJTC_uploads_path) === 0) {
+            // On Apache/LiteSpeed, force every stored attachment to be served as
+            // an inert download and never sniffed as HTML/script, so a file whose
+            // bytes look like a web page (e.g. an HTML document named clip.3gp)
+            // cannot run on the site's own origin when opened directly.
+            // ForceType (mod_mime, loaded by default on Apache) makes a direct
+            // request download as inert bytes even where mod_headers is absent
+            // (e.g. the reporter's stock Debian Apache), so an HTML document stored
+            // under a video extension is never rendered as a page. The header rule
+            // adds a download disposition where mod_headers is present. Inline <img>
+            // thumbnails still render because image subresources are content-sniffed,
+            // which is why no nosniff header is set here (nosniff + octet-stream
+            // would stop the browser displaying a legitimate image).
+            $MJTC_htaccess_body = "# Majestic Support: stored attachments must never be served as a web page.\n"
+                . "<IfModule mod_mime.c>\n"
+                . "ForceType application/octet-stream\n"
+                . "</IfModule>\n"
+                . "<IfModule mod_headers.c>\n"
+                . "Header set Content-Disposition \"attachment\"\n"
+                . "</IfModule>\n";
+
             // Start from the given directory and move up to the uploads directory
             $MJTC_current_dir = $MJTC_file_directory;
             while ($MJTC_current_dir !== $MJTC_uploads_path) {
@@ -3326,6 +3346,16 @@ class MJTC_majesticsupportModel {
                 // Create the index.php file if it does not exist
                 if (!$wp_filesystem->exists($MJTC_index_file)) {
                     $wp_filesystem->put_contents($MJTC_index_file, '', FS_CHMOD_FILE); // FS_CHMOD_FILE ensures correct file permissions
+                }
+
+                // Drop the hardening .htaccess in the attachment folders only, so
+                // other plugin assets (e.g. the generated colour stylesheet) keep
+                // their normal headers.
+                if (MJTC_majesticsupportphplib::MJTC_strpos($MJTC_current_dir, 'attachmentdata') !== false) {
+                    $MJTC_htaccess_file = $MJTC_current_dir . '/.htaccess';
+                    if (!$wp_filesystem->exists($MJTC_htaccess_file)) {
+                        $wp_filesystem->put_contents($MJTC_htaccess_file, $MJTC_htaccess_body, FS_CHMOD_FILE);
+                    }
                 }
 
                 // Move up to the parent directory

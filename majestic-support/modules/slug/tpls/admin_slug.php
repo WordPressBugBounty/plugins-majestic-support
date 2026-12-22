@@ -1,7 +1,7 @@
 <?php
 if (!defined('ABSPATH'))
 die('Restricted Access');
-wp_enqueue_script('majesticsupport-responsivetablejs',MJTC_PLUGIN_URL.'includes/js/responsivetable.js', array(), '1.0.0', true);
+wp_enqueue_script('majesticsupport-responsivetablejs',MJTC_PLUGIN_URL.'includes/js/responsivetable.js', array(), majesticsupport::$_currentversion, true);
 MJTC_message::MJTC_getMessage();
 ?>
 <!-- main wrapper -->

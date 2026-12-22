@@ -10,6 +10,9 @@ class MJTC_deactivation {
         wp_clear_scheduled_hook('majesticsupport_updateticketstatus');
         wp_clear_scheduled_hook('majesticsupport_ticketviaemail');
         wp_clear_scheduled_hook('mjtc_zywrap_runtime_model_sync');
+        wp_clear_scheduled_hook('mjtc_auto_update_addons');
+        wp_clear_scheduled_hook('zywrap_daily_followup');
+        wp_clear_scheduled_hook('majesticsupport_checkforaddonsupdate');
         $MJTC_timestamp = wp_next_scheduled( 'ms_delete_expire_session_data' );
         wp_unschedule_event( $MJTC_timestamp, 'ms_delete_expire_session_data' );
         $MJTC_id = majesticsupport::getPageid();
@@ -22,6 +25,10 @@ class MJTC_deactivation {
 
     static function MJTC_tables_to_drop() {
         global $wpdb;
+        // The tables go, so a later installation has to prepare them again.
+        delete_option('mjtc_support_schema');
+        delete_option('mjtc_support_schema_lock');
+        delete_option('mjtc_reply_email_choice');
         $tables = array(
            $wpdb->prefix."mjtc_support_fieldsordering",
            $wpdb->prefix."mjtc_support_faqs",

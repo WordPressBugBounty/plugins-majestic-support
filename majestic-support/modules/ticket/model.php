@@ -281,9 +281,15 @@ class MJTC_ticketModel {
             if($MJTC_list == 2)
                 $MJTC_sort = 'created';
             $MJTC_sort = $MJTC_sort.$MJTC_sortbyconfig;
+            $MJTC_isdefault = ($MJTC_sort == 'statusdesc');
         }
         $this->getTicketListOrdering($MJTC_sort);
         $this->getTicketListSorting($MJTC_sort);
+        // Highest status first put new tickets on the last page. For the team the
+        // untouched default is now: waiting for us, then the rest, newest activity first.
+        if (!empty($MJTC_isdefault) && is_admin()) {
+            majesticsupport::$_ordering = "CASE WHEN ticket.status IN (1, 2) THEN 0 WHEN ticket.status IN (5, 6) THEN 2 ELSE 1 END ASC, GREATEST(COALESCE(ticket.lastreply, ticket.created), ticket.created) DESC, ticket.id DESC";
+        }
     }
 
     function combineOrSingleSearch() {
@@ -1092,7 +1098,7 @@ class MJTC_ticketModel {
         if (MJTC_includer::MJTC_getObjectClass('user')->MJTC_isguest()) {
             if (majesticsupport::$_config['show_captcha_on_visitor_from_ticket'] == 1) {
                 if (majesticsupport::$_config['captcha_selection'] == 1) { // Google recaptcha
-                    $MJTC_gresponse = MJTC_majesticsupportphplib::MJTC_htmlspecialchars(majesticsupport::MJTC_sanitizeData($_POST['MJTC_g-recaptcha-response'])); // MJTC_sanitizeData() function uses wordpress santize functions
+                    $MJTC_gresponse = isset($_POST['g-recaptcha-response']) ? sanitize_text_field(wp_unslash($_POST['g-recaptcha-response'])) : ''; // MJTC_sanitizeData() function uses wordpress santize functions
                     $MJTC_resp = MJTC_googleRecaptchaHTTPPost(majesticsupport::$_config['recaptcha_privatekey'],$MJTC_gresponse);
 
                     if ($MJTC_resp == true) {
@@ -1217,6 +1223,7 @@ class MJTC_ticketModel {
         $MJTC_sendEmail = true;
         $MJTC_isedit = false;
         $MJTC_existing_attachmentdir = '';
+        $MJTC_untouched = array();
         if (isset($MJTC_data['id']) && is_numeric($MJTC_data['id'])) {
             $MJTC_isedit = true;
             $MJTC_sendEmail = false;
@@ -1277,8 +1284,13 @@ class MJTC_ticketModel {
                 }
             }
         }else{
+            if(!isset($MJTC_data['staffid'])) $MJTC_untouched[] = 'staffid';
             $MJTC_data['staffid'] = isset($MJTC_data['staffid']) ? $MJTC_data['staffid'] : '';
         }
+        // The edit form does not show every field. What it does not send must keep
+        // its value: saving used to set the ticket back to New and unassign it.
+        if(!isset($MJTC_data['status']) || $MJTC_data['status'] === '') $MJTC_untouched[] = 'status';
+        if(!isset($MJTC_data['duedate'])) $MJTC_untouched[] = 'duedate';
         $MJTC_data['status'] = ( isset( $MJTC_data['status'] ) && $MJTC_data['status'] !== '' ) ? $MJTC_data['status'] : '1';
         if (isset($MJTC_data['duedate']) && $MJTC_data['duedate'] != '') {
             $MJTC_data['duedate'] = date_i18n('Y-m-d',MJTC_majesticsupportphplib::MJTC_strtotime($MJTC_data['duedate']));
@@ -1405,7 +1417,14 @@ class MJTC_ticketModel {
                 }
             }
         }
-        $MJTC_params = html_entity_decode(wp_json_encode($MJTC_params, JSON_UNESCAPED_UNICODE));
+        // Decode each value, then encode: decoding the finished JSON turned &quot;
+        // into a bare quotation mark and made every custom field unreadable.
+        foreach ($MJTC_params as $MJTC_key => $MJTC_value) {
+            if (is_string($MJTC_value)) {
+                $MJTC_params[$MJTC_key] = html_entity_decode($MJTC_value, ENT_QUOTES, 'UTF-8');
+            }
+        }
+        $MJTC_params = wp_json_encode($MJTC_params, JSON_UNESCAPED_UNICODE);
         $MJTC_data['params'] = $MJTC_params;
         //custom field code end
 
@@ -1429,7 +1448,7 @@ class MJTC_ticketModel {
         $MJTC_row = MJTC_includer::MJTC_getTable('tickets');
         // this line make problem with custom field data (latin words)
         $MJTC_error = 0;
-        if (!$MJTC_row->bind($MJTC_data)) {
+        if (!$MJTC_row->bind($MJTC_isedit ? array_diff_key($MJTC_data, array_flip($MJTC_untouched)) : $MJTC_data)) {
             $MJTC_error = 1;
         }
         if (!$MJTC_row->store()) {
@@ -1914,7 +1933,7 @@ class MJTC_ticketModel {
             return false;
         $MJTC_date = date_i18n('Y-m-d H:i:s');
         $MJTC_isanswered = " , isanswered = 0 ";
-        if ( is_admin() || ( in_array('agent',majesticsupport::$_active_addons) && MJTC_includer::MJTC_getModel('agent')->isUserStaff()) ) {
+        if ( MJTC_includer::MJTC_getModel('reply')->MJTC_repliesAsTeam($MJTC_id) || ( in_array('agent',majesticsupport::$_active_addons) && MJTC_includer::MJTC_getModel('agent')->isUserStaff()) ) {
             $MJTC_isanswered = " , isanswered = 1 ";
         }
         $MJTC_query = "UPDATE `" . majesticsupport::$_db->prefix . "mjtc_support_tickets` SET lastreply = '" . MJTC_majesticsupportphplib::MJTC_sql_string($MJTC_date) . "' " . $MJTC_isanswered . " WHERE id = " . absint($MJTC_id);

@@ -2078,7 +2078,7 @@ class MJTC_zywrapModel {
                 "SELECT t.id, t.message
                  FROM {$wpdb->prefix}mjtc_support_tickets t
                  LEFT JOIN {$wpdb->prefix}mjtc_support_replies r ON r.ticketid = t.id
-                 WHERE t.status IN (1, 2)
+                 WHERE t.status = 4
                  GROUP BY t.id
                  HAVING COALESCE(MAX(r.created), MAX(t.created)) < (NOW() - INTERVAL %d HOUR)
                  AND NOT EXISTS (
